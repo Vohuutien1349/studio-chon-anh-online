@@ -228,32 +228,111 @@ async function guestFlow() {
     drawGuest();
   }).finally(() => { el('send').disabled = !picked.size; });
 }
+function driveFolderLink(album) {
+  const link = document.createElement('a');
+  link.className = 'button';
+  link.href = 'https://drive.google.com/drive/folders/' + encodeURIComponent(album.folderId);
+  link.textContent = 'Mở thư mục Drive';
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return link;
+}
+function showFiles(title, entries, note = '') {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'result-files';
+  dialog.setAttribute('aria-label',title);
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  const summary = document.createElement('p');
+  summary.textContent = note;
+  const links = document.createElement('div');
+  for (const entry of entries) {
+    const line = document.createElement('p');
+    const link = document.createElement('a');
+    link.className = 'button';
+    link.textContent = entry.name;
+    link.href = entry.url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    if (entry.file) {
+      link.download = entry.file.name;
+      link.removeAttribute('target');
+    }
+    line.append(link);
+    links.append(line);
+  }
+  dialog.append(heading,summary,links,makeButton('Đóng',() => dialog.close()));
+  dialog.addEventListener('close',() => {
+    for (const entry of entries) if (entry.file) URL.revokeObjectURL(entry.url);
+    dialog.remove();
+  },{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+function matchLocalFiles(photos) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.webkitdirectory = true;
+  input.multiple = true;
+  input.hidden = true;
+  document.body.append(input);
+  input.addEventListener('cancel',() => input.remove(),{once:true});
+  input.addEventListener('change',() => {
+    const names = new Set(photos.map(photo => photo.name.toLowerCase()));
+    const entries = Array.from(input.files).filter(file => names.has(file.name.toLowerCase()))
+      .map(file => ({name:file.webkitRelativePath || file.name,url:URL.createObjectURL(file),file}));
+    const matches = new Set(entries.map(entry => entry.file.name.toLowerCase()));
+    input.remove();
+    showFiles('Đối chiếu thư mục trên máy',entries,'Khớp ' + matches.size + '/' + names.size + ' tên tệp.');
+  },{once:true});
+  input.click();
+}
 async function showRounds(id,target) {
   const album = await api('albums/' + id);
-  const names = new Map(album.photos.map(photo => [photo.id,photo.name]));
-  const rounds = album.rounds.map((round,index) => {
-    const item = document.createElement('div');
-    item.className = 'online-round';
+  const photos = new Map(album.photos.map(photo => [photo.id,photo]));
+  const scopes = [{label:'Tất cả',ids:album.selected}, ...album.rounds.map((round,index) => ({
+    ...round,label:index ? 'Bổ sung lần ' + index : 'Gửi lần đầu'
+  }))];
+  const filter = document.createElement('div');
+  filter.className = 'result-actions';
+  const panel = document.createElement('div');
+  panel.className = 'online-round';
+  const buttons = scopes.map((scope,index) => makeButton(scope.label + ' (' + scope.ids.length + ')',() => select(index)));
+  filter.append(...buttons);
+
+  function select(index) {
+    buttons.forEach((button,position) => {
+      button.classList.toggle('primary',index === position);
+      button.setAttribute('aria-pressed',String(index === position));
+    });
+    const scope = scopes[index];
+    const files = scope.ids.map(id => photos.get(id)).filter(Boolean);
     const heading = document.createElement('h4');
-    heading.textContent = (index ? 'Bổ sung lần ' + index : 'Gửi lần đầu') + ' · ' +
-      new Date(round.time).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
-    const files = round.ids.map(id => names.get(id)).filter(Boolean);
+    heading.textContent = scope.label + (scope.time ? ' · ' + timeLocal.format(new Date(scope.time)) : '');
     const text = document.createElement('p');
     text.className = 'record-codes';
-    text.textContent = files.join(', ');
+    text.textContent = files.map(file => file.name).join(', ');
     const codes = Array.from(new Set(files.map(file => {
-      const stem = file.replace(/\.[^.]+$/,'');
+      const stem = file.name.replace(/\.[^.]+$/,'');
       return stem.match(/(\d+)$/)?.[1] || stem;
     })));
     const actions = document.createElement('div');
     actions.className = 'result-actions';
     actions.append(makeButton('Copy mã Lightroom',() => copy(codes.join(', ')),'primary'),
-      makeButton('Copy tên tệp gốc',() => copy(text.textContent)));
-    item.append(heading,text,actions);
-    return item;
-  });
-  target.replaceChildren(...rounds);
-  if (!rounds.length) target.textContent = 'Khách chưa gửi ảnh.';
+      makeButton('Copy tên tệp gốc',() => copy(text.textContent)),
+      makeButton('Đối chiếu thư mục trên máy',() => matchLocalFiles(files)),
+      makeButton('Tải ảnh khách đã chọn',() => showFiles('Ảnh khách đã chọn',
+        files.map(file => ({name:file.name,url:imageEntry(file).download})))),
+      driveFolderLink(album));
+    panel.replaceChildren(heading,text,actions);
+  }
+  if (!album.selected.length) {
+    target.textContent = 'Khách chưa gửi ảnh.';
+    return;
+  }
+  select(scopes.length === 2 ? 1 : 0);
+  target.replaceChildren(filter,panel);
+  return album.selected.map(id => photos.get(id)?.name || '').join(' ');
 }
 function albumTitle(album) {
   const title = document.createElement('h3');
@@ -263,7 +342,7 @@ function albumTitle(album) {
 function albumMeta(album) {
   const info = document.createElement('p');
   info.className = 'sub';
-  info.textContent = timeLocal.format(new Date(album.createdAt)) + ' · ' + (album.locked ? 'Đã khóa link' : 'Link đang mở');
+  info.textContent = timeLocal.format(new Date(album.createdAt)) + ' · ' + (album.revoked ? 'Đã xóa link khách' : album.locked ? 'Đã khóa link' : 'Link đang mở');
   return info;
 }
 function openAlbumLink(album) {
@@ -286,10 +365,32 @@ async function loadAlbums() {
     info.textContent = 'Khách đã chọn ' + album.selectedCount + ' ảnh · Bổ sung ' + (album.supplementCount ?? 0) + ' ảnh';
     const group = document.createElement('div');
     group.className = 'result-actions';
-    group.append(openAlbumLink(album),makeButton('Xem kết quả album này',() => openResults(album.id)),
+    group.append(makeButton('Mở trong Studio',async () => {
+      const detail = await api('albums/' + album.id);
+      tab('create');
+      resetAlbumForm();
+      el('folder').value = driveFolderLink(album).href;
+      el('name').value = detail.name;
+      el('limit').value = detail.limit;
+      updateCaption();
+      setPreview({id:detail.folderId,name:detail.name,photos:detail.photos});
+    }),makeButton('Xem kết quả album này',() => openResults(album.id)),
+    makeButton('Đổi tên',async () => {
+      const name = window.prompt('Tên mới của album',album.name)?.trim();
+      if (!name || name === album.name) return;
+      if (name.length > 100) throw new Error('Tên album tối đa 100 ký tự.');
+      await api('albums/' + album.id,'PATCH',{name});
+      await loadAlbums();
+    }));
+    if (!album.revoked) group.append(openAlbumLink(album),
       makeButton('Sao chép link',() => copy(albumLink(album.id)),'primary'),
       makeButton(album.locked ? 'Mở lại link' : 'Khóa link',async () => {
         await api('albums/' + album.id,'PATCH',{locked:!album.locked});
+        await loadAlbums();
+      }),
+      makeButton('Xóa link khách',async () => {
+        if (!window.confirm('Xóa link khách của “' + album.name + '”? Album và ảnh đã chọn vẫn được lưu.')) return;
+        await api('albums/' + album.id,'PATCH',{revoke:true});
         await loadAlbums();
       }));
     row.append(albumTitle(album),albumMeta(album),info,group);
@@ -315,8 +416,8 @@ async function renderResults() {
     const details = document.createElement('div');
     row.append(albumTitle(album),albumMeta(album),badge);
     if (id || query) {
-      await showRounds(album.id,details);
-      if (query && ![album.name,details.textContent].some(value => value.toLowerCase().includes(query))) continue;
+      const fileNames = await showRounds(album.id,details);
+      if (query && ![album.name,fileNames || ''].some(value => value.toLowerCase().includes(query))) continue;
     } else row.append(makeButton('Xem từng lần gửi',() => showRounds(album.id,details),'primary'));
     row.append(details);
     rows.push(row);

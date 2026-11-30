@@ -158,7 +158,7 @@ export default async function handler(request) {
       if (request.method === 'GET' && (!action || action === 'status')) {
         if (backend) return respond(await appsScriptRequest(backend,action || 'guest',{id}));
         const snapshot = await ref.get();
-        if (!snapshot.exists || snapshot.data().locked) throw new RequestError(404,'Link album hiện không khả dụng.');
+        if (!snapshot.exists || (snapshot.data().locked || snapshot.data().revoked)) throw new RequestError(404,'Link album hiện không khả dụng.');
         if (action === 'status') return respond({open:true});
         const {name, photos, selected, limit} = snapshot.data();
         return respond({name,photos,selected,limit});
@@ -168,7 +168,7 @@ export default async function handler(request) {
         if (backend) return respond(await appsScriptRequest(backend,'selection',{id,data:{ids}}));
         const result = await db.runTransaction(async tx => {
           const snapshot = await tx.get(ref);
-          if (!snapshot.exists || snapshot.data().locked) throw new RequestError(404,'Link album hiện không khả dụng.');
+          if (!snapshot.exists || (snapshot.data().locked || snapshot.data().revoked)) throw new RequestError(404,'Link album hiện không khả dụng.');
           const album = snapshot.data();
           const added = validateSelection(album,ids);
           if (!added.length) return {added:0,total:album.selected.length};
@@ -188,7 +188,7 @@ export default async function handler(request) {
     }
     if (resource === 'albums' && !id && request.method === 'GET') {
       if (backend) return respond(await appsScriptRequest(backend,'list',{owner}));
-      const snapshot = await albums.where('owner','==',owner).select('name','folderId','locked','limit','selected','rounds','createdAt').get();
+      const snapshot = await albums.where('owner','==',owner).select('name','folderId','locked','revoked','limit','selected','rounds','createdAt').get();
       return respond({albums:snapshot.docs.map(doc => {
         const {selected,rounds,...album} = doc.data();
         return {...album,id:doc.id,selectedCount:selected.length,roundCount:rounds.length,supplementCount:selected.length - (rounds[0]?.ids.length || 0)};
@@ -224,15 +224,26 @@ export default async function handler(request) {
         return respond(snapshot.data());
       }
       if (request.method === 'PATCH') {
-        const {locked} = await request.json();
-        if (typeof locked !== 'boolean') throw new RequestError(400,'Trạng thái khóa không hợp lệ.');
-        if (backend) return respond(await appsScriptRequest(backend,'lock',{owner,id,data:{locked}}));
+        const {locked,name,revoke} = await request.json();
+        let operation, changes;
+        if (typeof name === 'string' && name.trim() && name.trim().length <= 100) {
+          operation = 'rename';
+          changes = {name:name.trim()};
+        } else if (revoke === true) {
+          operation = 'revoke';
+          changes = {revoked:true,locked:true};
+        } else if (typeof locked === 'boolean') {
+          operation = 'lock';
+          changes = {locked};
+        } else throw new RequestError(400,'Thay đổi album không hợp lệ.');
+        if (backend) return respond(await appsScriptRequest(backend,operation,{owner,id,data:changes}));
         await db.runTransaction(async tx => {
           const snapshot = await tx.get(ref);
           if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Không tìm thấy album.');
-          tx.update(ref,{locked});
+          if (operation === 'lock' && snapshot.data().revoked) throw new RequestError(409,'Link khách đã bị xóa.');
+          tx.update(ref,changes);
         });
-        return respond({locked});
+        return respond(changes);
       }
     }
     throw new RequestError(404,'Không tìm thấy chức năng.');

@@ -27,8 +27,8 @@ function studioOnlineRequest_(input) {
         ? sheet.getRange(2,2,last - 1,1).createTextFinder(JSON.stringify(owner)).matchEntireCell(true).matchCase(true).findAll()
         : [];
       const albums = rows.map(cell => {
-        const {id, name, folderId, locked, limit, selected, rounds, createdAt} = studioOnlineRead_(sheet,cell.getRow());
-        return {id,name,folderId,locked,limit,createdAt,selectedCount:selected.length,
+        const {id, name, folderId, locked, revoked, limit, selected, rounds, createdAt} = studioOnlineRead_(sheet,cell.getRow());
+        return {id,name,folderId,locked,revoked:!!revoked,limit,createdAt,selectedCount:selected.length,
           roundCount:rounds.length,supplementCount:selected.length - (rounds[0]?.ids.length || 0)};
       });
       albums.sort((a,b) => b.createdAt.localeCompare(a.createdAt));
@@ -47,7 +47,7 @@ function studioOnlineRequest_(input) {
     }
     const row = found?.getRow();
     const album = row ? studioOnlineRead_(sheet,row) : null;
-    if (!album || (isGuest ? album.locked : album.owner !== owner)) {
+    if (!album || (isGuest ? album.locked || album.revoked : album.owner !== owner)) {
       return {ok:false,status:404,error:isGuest ? 'Link album hiện không khả dụng.' : 'Không tìm thấy album.'};
     }
     if (operation === 'status') return {ok:true,value:{open:true}};
@@ -56,10 +56,14 @@ function studioOnlineRequest_(input) {
       return {ok:true,value:{name,photos,selected,limit}};
     }
     if (operation === 'detail') return {ok:true,value:album};
-    if (operation === 'lock') {
-      album.locked = data.locked;
-      studioOnlineWrite_(sheet,row,album);
-      return {ok:true,value:{locked:album.locked}};
+    if (operation === 'lock' || operation === 'rename' || operation === 'revoke') {
+      if (operation === 'lock' && album.revoked) return {ok:false,status:409,error:'Link khách đã bị xóa.'};
+      const changes = operation === 'rename' ? {name:data.name}
+        : operation === 'revoke' ? {revoked:true,locked:true} : {locked:data.locked};
+      if (!studioOnlineWrite_(sheet,row,{...album,...changes})) {
+        return {ok:false,status:413,error:'Dữ liệu album quá lớn.'};
+      }
+      return {ok:true,value:changes};
     }
     if (operation !== 'selection') return {ok:false,status:404,error:'Không tìm thấy chức năng.'};
     const ids = data.ids;

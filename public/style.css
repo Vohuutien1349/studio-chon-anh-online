@@ -26,3 +26,17 @@ dialog.photo-viewer{position:fixed;inset:0;width:100%;height:100%;max-width:none
 .supplement-round{padding:8px 10px;border:1px solid var(--line);border-radius:8px}.supplement-round h4{margin:0;color:var(--gold)}.supplement-history:not([hidden])+.result-actions{margin-top:10px}
 .photo-frame{overflow:auto;scrollbar-gutter:stable}.frame-size{display:inline-flex;align-items:center;gap:8px;margin:4px 0}.frame-size input{width:5.5rem}#previewPanel>.head{flex-wrap:wrap}#previewCount{margin-left:auto}
 #resultAlbumFilter{margin:8px 0 10px;justify-content:space-between}#resultAlbumLabel{color:var(--gold)}
+
+.result-files {
+  width: min(720px, calc(100% - 32px));
+  max-height: 85vh;
+  overflow: auto;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+}
+.result-files::backdrop { background: #000b; }
+.result-files p { margin: 8px 0; }
+.result-files a { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
