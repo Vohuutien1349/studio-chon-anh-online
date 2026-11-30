@@ -7,6 +7,11 @@ const viewPhoto = createPhotoViewer(el('viewer'));
 const guestId = new URLSearchParams(location.search).get('album');
 let auth, owner, driveToken, previewFolder, guestAlbum;
 const picked = new Set();
+let selectedAlbumId = null;
+let albumsCache = [];
+const timeLocal = new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'medium'});
+bindPhotoFrame(el('previewFrameSize'),el('preview'));
+bindPhotoFrame(el('guestFrameSize'),el('guestGrid'));
 
 function status(message) {
   el('notice').textContent = message;
@@ -86,7 +91,8 @@ function drawGallery(container,photos,interactive = false) {
       button.textContent = sent ? '✓ Đã gửi' : picked.has(id) ? '♥ Đã chọn' : '♡ Chọn';
       button.setAttribute('aria-pressed',String(sent || picked.has(id)));
     }
-    el('selectionCount').textContent = 'Đã gửi ' + selected.size + ' · Đang chọn ' + picked.size;
+    el('selectionCount').textContent = 'Đã gửi ' + selected.size + ' ảnh · Đang chọn ' + picked.size + ' ảnh';
+    el('favorites').textContent = '♥ Đã thích (' + (selected.size + picked.size) + ')';
     el('send').disabled = !picked.size;
   }
   function toggle(photo) {
@@ -96,7 +102,8 @@ function drawGallery(container,photos,interactive = false) {
       status('Bạn đã chọn đủ số ảnh cho phép.');
       return;
     } else picked.add(photo.id);
-    refresh();
+    if (el('favorites').getAttribute('aria-pressed') === 'true') drawGuest();
+    else refresh();
   }
   entries.forEach((photo,index) => {
     const tile = document.createElement('section');
@@ -134,19 +141,30 @@ function drawGallery(container,photos,interactive = false) {
   refresh();
 }
 function drawGuest() {
-  const search = el('guestSearch').value.trim().toLowerCase();
-  drawGallery(el('guestGrid'),guestAlbum.photos.filter(photo => photo.name.toLowerCase().includes(search)),true);
+  const search = el('guestSearch').value.trim().replace(/^#/,'').toLowerCase();
+  const favorites = el('favorites').getAttribute('aria-pressed') === 'true';
+  const sent = new Set(guestAlbum.selected);
+  drawGallery(el('guestGrid'),guestAlbum.photos.filter(photo =>
+    photo.name.toLowerCase().includes(search) && (!favorites || sent.has(photo.id) || picked.has(photo.id))),true);
   el('guestName').textContent = guestAlbum.name;
   el('guestCount').textContent = guestAlbum.photos.length + ' ảnh' + (guestAlbum.limit ? ' · Tối đa ' + guestAlbum.limit + ' ảnh' : '');
   el('send').textContent = guestAlbum.selected.length ? 'Gửi bổ sung' : 'Gửi ảnh đã chọn';
   el('guest').hidden = false;
 }
 async function guestFlow() {
+  document.body.classList.add('guest-page');
   el('access').hidden = true;
   el('subtitle').textContent = 'Chọn ảnh và gửi kết quả cho Studio';
   guestAlbum = await api('guest/' + guestId,'GET',undefined,true);
   drawGuest();
   el('guestSearch').oninput = drawGuest;
+  el('favorites').onclick = () => {
+    el('favorites').setAttribute('aria-pressed',String(el('favorites').getAttribute('aria-pressed') !== 'true'));
+    drawGuest();
+  };
+  el('fitPhotos').onclick = () => {
+    el('fitPhotos').setAttribute('aria-pressed',String(el('guestGrid').classList.toggle('fit')));
+  };
   const recheck = async () => {
     if (document.hidden || el('guest').hidden) return;
     try { await api('guest/' + guestId + '/status','GET',undefined,true); }
@@ -178,11 +196,11 @@ async function showRounds(id,target) {
   const names = new Map(album.photos.map(photo => [photo.id,photo.name]));
   const rounds = album.rounds.map((round,index) => {
     const item = document.createElement('div');
-    item.className = 'record';
-    const heading = document.createElement('strong');
+    item.className = 'online-round';
+    const heading = document.createElement('h4');
     heading.textContent = (index ? 'Bổ sung lần ' + index : 'Gửi lần đầu') + ' · ' +
       new Date(round.time).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
-    const files = round.ids.map(id => names.get(id));
+    const files = round.ids.map(id => names.get(id)).filter(Boolean);
     const text = document.createElement('p');
     text.className = 'record-codes';
     text.textContent = files.join(', ');
@@ -200,40 +218,116 @@ async function showRounds(id,target) {
   target.replaceChildren(...rounds);
   if (!rounds.length) target.textContent = 'Khách chưa gửi ảnh.';
 }
+function albumTitle(album) {
+  const title = document.createElement('h3');
+  title.textContent = album.name;
+  return title;
+}
+function albumMeta(album) {
+  const info = document.createElement('p');
+  info.className = 'sub';
+  info.textContent = timeLocal.format(new Date(album.createdAt)) + ' · ' + (album.locked ? 'Đã khóa link' : 'Link đang mở');
+  return info;
+}
+function openAlbumLink(album) {
+  const link = document.createElement('a');
+  link.className = 'button';
+  link.href = albumLink(album.id);
+  link.textContent = 'Mở album';
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return link;
+}
 async function loadAlbums() {
   const {albums} = await api('albums');
+  albumsCache = albums;
   const rows = albums.map(album => {
     const row = document.createElement('article');
     row.className = 'record';
-    const title = document.createElement('h3');
-    title.textContent = album.name;
     const info = document.createElement('p');
     info.className = 'sub';
-    info.textContent = (album.locked ? 'Đã khóa' : 'Đang mở') + ' · ' + album.selectedCount +
-      ' ảnh đã gửi · ' + Math.max(0,album.roundCount - 1) + ' lần bổ sung';
+    info.textContent = 'Khách đã chọn ' + album.selectedCount + ' ảnh · Bổ sung ' + (album.supplementCount ?? 0) + ' ảnh';
     const group = document.createElement('div');
     group.className = 'result-actions';
-    const details = document.createElement('div');
-    group.append(
-      makeButton('Copy link khách',() => copy(albumLink(album.id)),'primary'),
-      makeButton('Xem kết quả',() => showRounds(album.id,details)),
+    group.append(openAlbumLink(album),makeButton('Xem kết quả album này',() => openResults(album.id)),
+      makeButton('Sao chép link',() => copy(albumLink(album.id)),'primary'),
       makeButton(album.locked ? 'Mở lại link' : 'Khóa link',async () => {
         await api('albums/' + album.id,'PATCH',{locked:!album.locked});
         await loadAlbums();
-      })
-    );
-    row.append(title,info,group,details);
+      }));
+    row.append(albumTitle(album),albumMeta(album),info,group);
     return row;
   });
   el('albumList').replaceChildren(...rows);
   if (!rows.length) el('albumList').textContent = 'Chưa có album.';
 }
+async function renderResults() {
+  const id = selectedAlbumId;
+  const query = el('resultSearch').value.trim().toLowerCase();
+  const selected = albumsCache.find(album => album.id === id);
+  el('resultScope').hidden = !id;
+  el('resultAlbumLabel').textContent = selected ? 'Kết quả của “' + selected.name + '”' : '';
+  const list = albumsCache.filter(album => (!id || id === album.id) && album.selectedCount > 0);
+  const rows = [];
+  for (const album of list) {
+    const row = document.createElement('article');
+    row.className = 'record';
+    const badge = document.createElement('p');
+    badge.className = 'sub';
+    badge.textContent = album.selectedCount + ' ảnh · Bổ sung ' + Math.max(0,album.roundCount - 1) + ' lần';
+    const details = document.createElement('div');
+    row.append(albumTitle(album),albumMeta(album),badge);
+    if (id || query) {
+      await showRounds(album.id,details);
+      if (query && ![album.name,details.textContent].some(value => value.toLowerCase().includes(query))) continue;
+    } else row.append(makeButton('Xem từng lần gửi',() => showRounds(album.id,details),'primary'));
+    row.append(details);
+    rows.push(row);
+  }
+  if (id !== selectedAlbumId || query !== el('resultSearch').value.trim().toLowerCase()) return;
+  el('resultList').replaceChildren(...rows);
+  el('resultsNote').textContent = rows.length ? '' : id ? 'Album này chưa có kết quả phù hợp.' : 'Chưa có kết quả phù hợp.';
+}
+async function openResults(id) {
+  selectedAlbumId = id;
+  el('resultSearch').value = '';
+  tab('results');
+  await loadAlbums();
+  await renderResults();
+}
 function tab(name) {
-  const create = name === 'create';
-  el('create').hidden = !create;
-  el('history').hidden = create;
-  el('createTab').classList.toggle('active',create);
-  el('historyTab').classList.toggle('active',!create);
+  for (const view of ['create','results','history']) {
+    el(view).hidden = view !== name;
+    el(view + 'Tab').setAttribute('aria-pressed',String(view === name));
+  }
+}
+function setPreview(folder) {
+  previewFolder = folder;
+  const has = Boolean(folder);
+  el('useFolderName').disabled = !has;
+  el('folderName').textContent = folder?.name || 'Chưa tải thư mục';
+  el('fileCount').textContent = has ? folder.photos.length + ' ảnh' : '—';
+  el('size').textContent = Number.isFinite(folder?.bytes) ? (folder.bytes / 1e6).toLocaleString('vi-VN',{maximumFractionDigits:2}) + ' MB' : '—';
+  el('modified').textContent = folder?.modified ? timeLocal.format(new Date(folder.modified)) : '—';
+  el('loadedAt').textContent = has ? timeLocal.format(new Date()) : '—';
+  el('folderStatus').textContent = has ? '✓ Quyền chia sẻ · Bất kỳ ai có đường liên kết' : 'Dán đường liên kết từ Google Drive để tải danh sách ảnh.';
+  el('previewCount').textContent = has ? folder.photos.length + '/' + folder.photos.length + ' ảnh' : '';
+  drawGallery(el('preview'),folder?.photos || []);
+  el('previewPanel').hidden = !has;
+}
+function clientName() {
+  const name = el('name').value.trim();
+  return el('strip').checked ? name.normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/Đ/g,'D') : name;
+}
+function updateCaption() {
+  el('caption').textContent = clientName().toLocaleUpperCase('vi') || '—';
+}
+function resetAlbumForm() {
+  el('createForm').reset();
+  el('folder').value = '';
+  el('share').hidden = true;
+  setPreview(null);
+  updateCaption();
 }
 function ownerFlow() {
   if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.appId) {
@@ -251,15 +345,15 @@ function ownerFlow() {
     el('access').hidden = Boolean(user);
     el('logout').hidden = !user;
     el('identity').textContent = user?.email || '';
+    el('mode').textContent = user ? '● Đã đăng nhập Google' : '● Chưa đăng nhập';
     if (changed || !user) {
       previewFolder = null;
       if (!user) driveToken = null;
       el('albumList').replaceChildren();
-      el('preview').replaceChildren();
-      el('previewPanel').hidden = true;
-      el('share').hidden = true;
-      el('createForm').reset();
-      el('folder').value = '';
+      el('resultList').replaceChildren();
+      albumsCache = [];
+      selectedAlbumId = null;
+      resetAlbumForm();
       tab('create');
     }
   });
@@ -268,34 +362,57 @@ function ownerFlow() {
   el('createTab').onclick = () => tab('create');
   el('historyTab').onclick = () => run(el('historyTab'),async () => { tab('history'); await loadAlbums(); });
   el('refresh').onclick = () => run(el('refresh'),loadAlbums);
+  el('resultsTab').onclick = () => run(el('resultsTab'),() => openResults(null));
+  el('clearResults').onclick = () => run(el('clearResults'),() => openResults(null));
+  el('refreshResults').onclick = () => run(el('refreshResults'),async () => { await loadAlbums(); await renderResults(); });
+  let searchTimer;
+  el('resultSearch').oninput = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => renderResults().catch(error => status(error.message)),250);
+  };
+  el('reset').onclick = resetAlbumForm;
+  el('paste').onclick = () => run(el('paste'),async () => {
+    try { el('folder').value = (await navigator.clipboard.readText()).trim(); }
+    catch { el('folder').focus(); throw new Error('Dán link trực tiếp vào ô Google Drive.'); }
+    el('folder').oninput();
+  });
+  el('name').oninput = el('strip').onchange = updateCaption;
+  el('useFolderName').onclick = () => { if (previewFolder) el('name').value = previewFolder.name.slice(0,100); updateCaption(); };
+  document.querySelectorAll('[data-char]').forEach(button => {
+    button.onclick = () => {
+      const field = el('name');
+      if (field.value.length < field.maxLength) field.setRangeText(button.dataset.char,field.selectionStart,field.selectionEnd,'end');
+      field.focus();
+      updateCaption();
+    };
+  });
   el('load').onclick = () => run(el('load'),async () => {
     const id = folderId();
     if (!driveToken) await login(true);
     const folder = await api('drive','POST',{folderId:id,driveToken}).catch(error => { driveToken = null; throw error; });
-    previewFolder = folder;
-    if (!el('name').value.trim()) el('name').value = folder.name;
-    el('previewCount').textContent = folder.photos.length + '/' + folder.photos.length + ' ảnh';
-    drawGallery(el('preview'),folder.photos);
-    el('previewPanel').hidden = false;
+    setPreview(folder);
+    if (!el('name').value.trim()) el('name').value = folder.name.slice(0,100);
+    updateCaption();
   });
   el('createForm').onsubmit = event => {
     event.preventDefault();
     run(el('publish'),async () => {
       const id = folderId();
       if (!driveToken) await login(true);
-      const {id:created} = await api('albums','POST',{name:el('name').value.trim(),limit:Number(el('limit').value),folderId:id,driveToken})
+      const {id:created} = await api('albums','POST',{name:clientName(),limit:Number(el('limit').value),folderId:id,driveToken})
         .catch(error => { driveToken = null; throw error; });
       el('shareUrl').value = albumLink(created);
       el('openShare').href = el('shareUrl').value;
+      el('shareDetails').textContent = clientName() + ' · ' + (Number(el('limit').value) ? 'Tối đa ' + el('limit').value + ' ảnh' : 'Không giới hạn');
+      el('shareResults').onclick = () => run(el('shareResults'),() => openResults(created));
       el('share').hidden = false;
+      await copy(el('shareUrl').value);
     });
   };
   el('copyShare').onclick = () => copy(el('shareUrl').value);
   el('folder').oninput = () => {
-    if (previewFolder && previewFolder.id !== el('folder').value) {
-      el('previewPanel').hidden = true;
-      el('share').hidden = true;
-    }
+    setPreview(null);
+    el('share').hidden = true;
   };
 }
 if (guestId) guestFlow().catch(error => status(error.message));

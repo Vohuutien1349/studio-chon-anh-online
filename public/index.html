@@ -1,38 +1,54 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>Studio Chọn Ảnh Online</title><link rel="stylesheet" href="style.css">
+<meta name="referrer" content="no-referrer"><title>Studio Chọn Ảnh Online</title><link rel="stylesheet" href="style.css?v=studio-layout">
 <style>
-#access[hidden],#create[hidden],#owner[hidden],#guest[hidden]{display:none}
+.owner-account{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#access h2{margin-bottom:10px}#share{margin-top:12px}#results .head,#previewPanel .head{flex-wrap:wrap}
 .online-grid{grid-template-columns:repeat(auto-fill,minmax(min(150px,42vw),1fr));gap:10px}
-.online-grid section{min-width:0}.online-grid .photo{border-radius:8px}.photo-actions{display:flex;gap:4px;margin-top:4px}.photo-actions>*{flex:1;min-width:0;padding:5px 7px}
-.photo-actions button[aria-pressed=true]{background:var(--gold);color:#211a0c}
-#guestBar{position:sticky;bottom:0;background:var(--panel);padding:10px 0;z-index:2}
-#folder{flex:1}#history article .head{flex-wrap:wrap}.online-panel label{margin-bottom:8px}
-#albumDetails{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.online-grid section{min-width:0}.online-grid .photo{border-radius:8px}
+.photo-actions{display:flex;gap:5px;margin-top:4px}.photo-actions>*{flex:1;min-width:0;padding:5px 7px}
+.photo-actions button[aria-pressed=true]{background:#ed6080;color:#220b13}
+#guestBar{position:sticky;bottom:0;background:var(--page);padding:10px 0;z-index:2}
 #guestSearch{margin:10px 0}#send{margin-left:auto}
+#guestGrid.fit img{object-fit:contain}
+.online-round{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}
+.online-round h4{margin:0;color:var(--gold)}#resultAlbumLabel{color:var(--gold)}
+@media(max-width:610px){header{align-items:flex-start}.owner-account .sub{overflow-wrap:anywhere}#guestGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body><main>
-<header><div class="brand"><span class="logo" aria-hidden="true">▧</span><div><h1>Studio Chọn Ảnh Online</h1><p id="subtitle">Quản lý album và nhận kết quả chọn ảnh</p></div></div>
-<div class="result-actions"><span id="identity" class="sub"></span><button id="logout" hidden>Đăng xuất</button></div></header>
+<header><div class="brand"><span class="logo" aria-hidden="true">▧</span><div><h1>Studio Chọn Ảnh Online</h1><p id="subtitle">Tạo link gửi khách · Nhận kết quả · Lọc ảnh Lightroom</p></div></div>
+<div class="owner-account"><span class="pill" id="mode">● Chưa đăng nhập</span><button id="logout" hidden>Đăng xuất</button></div></header>
 <p id="notice" role="status" hidden></p>
-<section id="access" class="panel online-panel"><h2>Đăng nhập Studio</h2><button class="primary" id="login">Đăng nhập bằng Google</button></section>
+<section id="access" class="panel"><h2>Đăng nhập Studio</h2><button class="primary" id="login">Đăng nhập bằng Google</button></section>
 <div id="owner" hidden>
-<nav aria-label="Quản lý album"><button class="active" id="createTab">Tạo album</button><button id="historyTab">Album và kết quả</button></nav>
+<nav aria-label="Quản lý studio"><button id="createTab" aria-pressed="true">⌁ &nbsp; Tạo link gửi khách</button><button id="resultsTab" aria-pressed="false">▤ &nbsp; Kết quả khách gửi</button><button id="historyTab" aria-pressed="false">◷ &nbsp; Lịch sử link</button></nav>
 <section id="create">
-<div class="panel"><div class="head"><h2>Thư mục trên Google Drive</h2></div>
-<label for="folder">Link thư mục</label><div class="line"><input id="folder" type="url" placeholder="https://drive.google.com/drive/folders/…"><button id="load">Tải ảnh</button></div>
-<form id="createForm"><div class="fields"><label>Tên album<input id="name" maxlength="100" required></label><label>Giới hạn ảnh (0 = tùy ý)<input id="limit" type="number" min="0" step="1" value="0" required></label></div>
-<button class="primary" id="publish">Tạo link khách</button></form>
-<div id="share" class="success panel" hidden><h2>Link album đã sẵn sàng</h2><div class="line"><input id="shareUrl" readonly aria-label="Link gửi khách"><button id="copyShare">Sao chép link</button><a class="button" id="openShare" target="_blank" rel="noopener">Mở album</a></div></div></div>
-<div class="panel" id="previewPanel" hidden><div class="head"><h2>Ảnh xem trước</h2><span id="previewCount" class="sub"></span></div><div class="photos online-grid" id="preview"></div></div>
+<article class="panel"><div class="head"><h2><b>1</b> Tài khoản và lưu kết quả</h2></div>
+<div class="connection"><strong>✓ Tài khoản Google</strong><span id="identity"></span></div>
+<div class="connection green"><strong>▤ Bảng lưu kết quả</strong><span>Studio Online · Firebase</span></div></article>
+<article class="panel"><div class="head"><h2><b>2</b> Thư mục ảnh và thông tin khách hàng</h2><button id="reset" type="button">Làm mới</button></div>
+<label for="folder">Link thư mục ảnh trên Google Drive</label><div class="line"><input id="folder" type="url" placeholder="https://drive.google.com/drive/folders/…"><button id="paste" type="button">Dán nhanh</button><button id="load" type="button">Tải ảnh</button></div>
+<div class="album"><div class="head"><h3 id="folderName">Chưa tải thư mục</h3><button type="button" id="useFolderName" disabled>Dùng tên thư mục</button></div>
+<div class="stats"><div>Số lượng ảnh<strong id="fileCount">—</strong></div><div>Tổng dung lượng<strong id="size">—</strong></div><div>Ảnh sửa gần nhất trên Drive<strong id="modified">—</strong></div><div>Studio tải ảnh lúc<strong id="loadedAt">—</strong></div></div>
+<p id="folderStatus" class="share">Dán đường liên kết từ Google Drive để tải danh sách ảnh.</p></div>
+<form id="createForm"><div class="fields"><label>Tên khách hàng<input id="name" maxlength="100" required></label><label>Giới hạn ảnh (0 = Tự do)<input id="limit" type="number" min="0" step="1" value="0" required></label></div>
+<div class="shortcuts"><div>Chèn nhanh <button type="button" data-char="&">&amp;</button> <button type="button" data-char="-">−</button> <button type="button" data-char="+">+</button> <button type="button" data-char="_">_</button></div><label><input id="strip" type="checkbox"> Bỏ dấu tiếng Việt</label></div>
+<div class="caption">Tiêu đề trên trang chọn ảnh <strong id="caption">—</strong></div>
+<button class="primary wide" id="publish">Tạo và copy link gửi khách</button></form></article>
+<article class="panel" id="previewPanel" hidden><div class="head"><h2>Ảnh xem trước trong thư mục</h2><span id="previewCount" class="sub"></span><label class="frame-size">Số ảnh trong khung<input id="previewFrameSize" type="number" min="0" step="1" value="50"></label></div>
+<div class="photo-frame" tabindex="0" aria-label="Cuộn xem ảnh trong thư mục"><div class="photos online-grid" id="preview"></div></div></article>
+<article id="share" class="success panel" hidden><h2>✓ Link chọn ảnh đã sẵn sàng</h2><p id="shareDetails"></p><textarea id="shareUrl" readonly aria-label="Link gửi khách"></textarea><div class="result-actions"><button class="primary" id="copyShare">Copy link</button><a class="button" id="openShare" target="_blank" rel="noopener">Mở trang chọn ảnh</a><button id="shareResults">Xem kết quả album này</button></div></article>
 </section>
-<section id="history" class="panel" hidden><div class="head"><h2>Album và kết quả</h2><button id="refresh">Làm mới</button></div><div id="albumList"></div></section>
+<section id="results" class="panel" hidden><div class="head"><h2>Danh sách ảnh khách đã gửi</h2><button class="primary" id="refreshResults">Làm mới dữ liệu</button></div><div id="resultScope" class="result-actions" hidden><strong id="resultAlbumLabel"></strong><button id="clearResults">Xem tất cả album</button></div>
+<input id="resultSearch" type="search" placeholder="Tìm theo tên khách hàng hoặc mã ảnh…"><p class="sub" id="resultsNote"></p><div id="resultList"></div></section>
+<section id="history" class="panel" hidden><div class="head"><h2>Lịch sử link album</h2><button id="refresh">Làm mới</button></div><div id="albumList"></div></section>
 </div>
-<section id="guest" class="panel" hidden><div class="head"><div><h2 id="guestName"></h2><p id="guestCount" class="sub"></p></div></div>
-<input id="guestSearch" type="search" placeholder="Tìm theo tên tệp hoặc mã ảnh">
-<div class="photos online-grid" id="guestGrid"></div>
-<div class="line" id="guestBar"><strong id="selectionCount"></strong><button class="primary" id="send" disabled>Gửi ảnh đã chọn</button></div>
+<section id="guest" class="panel" hidden><div class="guest-head"><div><h2 id="guestName"></h2><p id="guestCount" class="sub"></p></div><button id="favorites" aria-pressed="false">♡ Đã thích</button></div>
+<div class="guest-tools"><input id="guestSearch" type="search" placeholder="Tìm mã ảnh…"><button id="fitPhotos" aria-pressed="false">Đủ khung</button></div>
+<label class="frame-size">Số ảnh trong khung<input id="guestFrameSize" type="number" min="0" step="1" value="50"></label>
+<div class="photo-frame" tabindex="0" aria-label="Cuộn xem ảnh trong album"><div class="photos online-grid" id="guestGrid"></div></div>
+<div class="line" id="guestBar"><strong id="selectionCount"></strong><button class="pink" id="send" disabled>Gửi ảnh đã chọn</button></div>
 </section>
-</main>
+<footer>Studio Chọn Ảnh</footer></main>
 <dialog id="viewer" class="photo-viewer" aria-label="Xem ảnh lớn"></dialog>
-<script src="viewer.js"></script><script type="module" src="app.js"></script></body></html>
+<script src="viewer.js?v=studio-layout"></script><script type="module" src="app.js?v=studio-layout"></script></body></html>

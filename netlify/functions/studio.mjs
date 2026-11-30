@@ -50,27 +50,31 @@ export async function readFolder(id, token, get = driveJson) {
   if (typeof id !== 'string' || !driveId.test(id)) throw new RequestError(400,'Link thư mục Drive không hợp lệ.');
   if (typeof token !== 'string' || !token || token.length > 4096) throw new RequestError(401,'Hãy cấp quyền truy cập Google Drive.');
   const folder = await get('files/' + id,{
-    fields:'id,name,mimeType,permissions(type,role)',supportsAllDrives:'true'
+    fields:'id,name,mimeType,permissions(type,role),modifiedTime',supportsAllDrives:'true'
   },token);
   if (folder.mimeType !== 'application/vnd.google-apps.folder') throw new RequestError(400,'Đường dẫn cần trỏ đến một thư mục Drive.');
   if (!canSharePublicly(folder)) throw new RequestError(403,'Bật quyền xem thư mục qua đường liên kết để khách có thể mở ảnh.');
   const photos = [];
+  let bytes = 0;
+  let modified = folder.modifiedTime || null;
   let cursor;
   do {
     const page = await get('files',{
       q:"'" + id + "' in parents and trashed = false",
-      fields:'nextPageToken,files(id,name,mimeType,resourceKey)',
+      fields:'nextPageToken,files(id,name,mimeType,resourceKey,size,modifiedTime)',
       pageSize:'1000',orderBy:'name_natural',
       ...(cursor ? {pageToken:cursor} : {})
     },token);
     for (const file of page.files || []) {
       if (file.mimeType?.startsWith('image/') || photoExtensions.test(file.name)) {
         photos.push({id:file.id,name:file.name,key:file.resourceKey || ''});
+        bytes += Number(file.size) || 0;
+        if (file.modifiedTime && (!modified || Date.parse(file.modifiedTime) > Date.parse(modified))) modified = file.modifiedTime;
       }
     }
     cursor = page.nextPageToken;
   } while (cursor);
-  return {id,name:folder.name,photos};
+  return {id,name:folder.name,photos,bytes,modified};
 }
 
 function respond(value, status = 200) {
@@ -134,7 +138,7 @@ export default async function handler(request) {
       const snapshot = await albums.where('owner','==',owner).select('name','folderId','locked','limit','selected','rounds','createdAt').get();
       return respond({albums:snapshot.docs.map(doc => {
         const {selected,rounds,...album} = doc.data();
-        return {...album,id:doc.id,selectedCount:selected.length,roundCount:rounds.length};
+        return {...album,id:doc.id,selectedCount:selected.length,roundCount:rounds.length,supplementCount:selected.length - (rounds[0]?.ids.length || 0)};
       }).sort((a,b) => b.createdAt.localeCompare(a.createdAt))});
     }
     if (resource === 'albums' && !id && request.method === 'POST') {
