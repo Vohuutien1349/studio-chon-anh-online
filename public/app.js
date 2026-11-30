@@ -22,20 +22,20 @@ async function run(button, operation) {
   button.disabled = true;
   status('');
   try { await operation(); }
-  catch (error) { status(error.message || 'ChÆ°a xá»­ lĂ½ Ä‘Æ°á»£c thao tĂ¡c.'); }
+  catch (error) { status(error.message || 'Chưa xử lý được thao tác.'); }
   finally { button.disabled = false; }
 }
 async function api(path,method = 'GET',data,guest = false) {
   const currentOwner = owner;
   const headers = data ? {'content-type':'application/json'} : {};
   if (!guest) {
-    if (!owner) throw new Error('HĂ£y Ä‘Äƒng nháº­p Google.');
+    if (!owner) throw new Error('Hãy đăng nhập Google.');
     headers.authorization = 'Bearer ' + await currentOwner.getIdToken();
   }
   const result = await fetch('/api/' + path,{method,headers,body:data ? JSON.stringify(data) : undefined});
   const payload = await result.json();
-  if (!guest && currentOwner.uid !== owner?.uid) throw new Error('TĂ i khoáº£n vá»«a thay Ä‘á»•i. HĂ£y thá»­ láº¡i.');
-  if (!result.ok) throw Object.assign(new Error(payload.error || 'MĂ¡y chá»§ chÆ°a pháº£n há»“i.'),{status:result.status,code:payload.code});
+  if (!guest && currentOwner.uid !== owner?.uid) throw new Error('Tài khoản vừa thay đổi. Hãy thử lại.');
+  if (!result.ok) throw Object.assign(new Error(payload.error || 'Máy chủ chưa phản hồi.'),{status:result.status,code:payload.code});
   return payload;
 }
 function albumLink(id) {
@@ -47,7 +47,7 @@ function folderId() {
   let link;
   try { link = new URL(el('folder').value); } catch {}
   const id = link?.hostname === 'drive.google.com' && link.pathname.match(/\/folders\/([\w-]{10,120})(?:\/|$)/)?.[1];
-  if (!id) throw new Error('Nháº­p URL thÆ° má»¥c Google Drive.');
+  if (!id) throw new Error('Nhập URL thư mục Google Drive.');
   return id;
 }
 function storedDriveSession(uid) {
@@ -67,7 +67,7 @@ async function login() {
 }
 async function getDriveToken() {
   const account = owner;
-  if (!account) throw new Error('HĂ£y Ä‘Äƒng nháº­p Studio trÆ°á»›c.');
+  if (!account) throw new Error('Hãy đăng nhập Studio trước.');
   const cached = driveSession?.uid === account.uid ? driveSession : storedDriveSession(account.uid);
   if (cached?.uid === account.uid && cached.expires > Date.now()) {
     driveSession = cached;
@@ -79,9 +79,9 @@ async function getDriveToken() {
   const result = await reauthenticateWithPopup(account,provider);
   const token = GoogleAuthProvider.credentialFromResult(result)?.accessToken;
   if (result.user.uid !== owner?.uid || result.user.uid !== account.uid) {
-    throw new Error('HĂ£y cáº¥p quyá»n Drive báº±ng cĂ¹ng tĂ i khoáº£n Ä‘ang Ä‘Äƒng nháº­p Studio.');
+    throw new Error('Hãy cấp quyền Drive bằng cùng tài khoản đang đăng nhập Studio.');
   }
-  if (!token) throw new Error('Google chÆ°a tráº£ quyá»n truy cáº­p Drive. HĂ£y thá»­ cáº¥p quyá»n láº¡i.');
+  if (!token) throw new Error('Google chưa trả quyền truy cập Drive. Hãy thử cấp quyền lại.');
   storeDriveSession({uid:account.uid,token,expires:Date.now() + 50 * 60 * 1000});
   return token;
 }
@@ -94,8 +94,8 @@ async function driveRequest(path, data) {
   }
 }
 async function copy(text) {
-  try { await navigator.clipboard.writeText(text); status('ÄĂ£ sao chĂ©p.'); }
-  catch { window.prompt('Sao chĂ©p ná»™i dung',text); }
+  try { await navigator.clipboard.writeText(text); status('Đã sao chép.'); }
+  catch { window.prompt('Sao chép nội dung',text); }
 }
 function imageEntry(photo) {
   const key = photo.key ? '&resourcekey=' + encodeURIComponent(photo.key) : '';
@@ -125,18 +125,18 @@ function drawGallery(container,photos,interactive = false) {
     for (const [id,button] of buttons) {
       const sent = selected.has(id);
       button.disabled = sent;
-      button.textContent = sent ? 'âœ“ ÄĂ£ gá»­i' : picked.has(id) ? 'â™¥ ÄĂ£ chá»n' : 'â™¡ Chá»n';
+      button.textContent = sent ? '✓ Đã gửi' : picked.has(id) ? '♥ Đã chọn' : '♡ Chọn';
       button.setAttribute('aria-pressed',String(sent || picked.has(id)));
     }
-    el('selectionCount').textContent = 'ÄĂ£ gá»­i ' + selected.size + ' áº£nh Â· Äang chá»n ' + picked.size + ' áº£nh';
-    el('favorites').textContent = 'â™¥ ÄĂ£ thĂ­ch (' + (selected.size + picked.size) + ')';
+    el('selectionCount').textContent = 'Đã gửi ' + selected.size + ' ảnh · Đang chọn ' + picked.size + ' ảnh';
+    el('favorites').textContent = '♥ Đã thích (' + (selected.size + picked.size) + ')';
     el('send').disabled = !picked.size;
   }
   function toggle(photo) {
     if (selected.has(photo.id)) return;
     if (picked.has(photo.id)) picked.delete(photo.id);
     else if (guestAlbum.limit && selected.size + picked.size >= guestAlbum.limit) {
-      status('Báº¡n Ä‘Ă£ chá»n Ä‘á»§ sá»‘ áº£nh cho phĂ©p.');
+      status('Bạn đã chọn đủ số ảnh cho phép.');
       return;
     } else picked.add(photo.id);
     if (el('favorites').getAttribute('aria-pressed') === 'true') drawGuest();
@@ -147,7 +147,7 @@ function drawGallery(container,photos,interactive = false) {
     const image = makeButton('',() => viewPhoto(entries,index,interactive ? toggle : undefined,entry => ({
       picked:picked.has(entry.id),sent:selected.has(entry.id),editable:!selected.has(entry.id)
     })),'photo');
-    image.setAttribute('aria-label','Xem lá»›n ' + photo.name);
+    image.setAttribute('aria-label','Xem lớn ' + photo.name);
     const img = document.createElement('img');
     img.loading = 'lazy';
     img.alt = photo.name;
@@ -168,7 +168,7 @@ function drawGallery(container,photos,interactive = false) {
       download.href = photo.download;
       download.target = '_blank';
       download.rel = 'noopener';
-      download.textContent = 'Táº£i gá»‘c';
+      download.textContent = 'Tải gốc';
       actions.append(like,download);
       tile.append(actions);
     }
@@ -184,14 +184,14 @@ function drawGuest() {
   drawGallery(el('guestGrid'),guestAlbum.photos.filter(photo =>
     photo.name.toLowerCase().includes(search) && (!favorites || sent.has(photo.id) || picked.has(photo.id))),true);
   el('guestName').textContent = guestAlbum.name;
-  el('guestCount').textContent = guestAlbum.photos.length + ' áº£nh' + (guestAlbum.limit ? ' Â· Tá»‘i Ä‘a ' + guestAlbum.limit + ' áº£nh' : '');
-  el('send').textContent = guestAlbum.selected.length ? 'Gá»­i bá»• sung' : 'Gá»­i áº£nh Ä‘Ă£ chá»n';
+  el('guestCount').textContent = guestAlbum.photos.length + ' ảnh' + (guestAlbum.limit ? ' · Tối đa ' + guestAlbum.limit + ' ảnh' : '');
+  el('send').textContent = guestAlbum.selected.length ? 'Gửi bổ sung' : 'Gửi ảnh đã chọn';
   el('guest').hidden = false;
 }
 async function guestFlow() {
   document.body.classList.add('guest-page');
   el('access').hidden = true;
-  el('subtitle').textContent = 'Chá»n áº£nh vĂ  gá»­i káº¿t quáº£ cho Studio';
+  el('subtitle').textContent = 'Chọn ảnh và gửi kết quả cho Studio';
   guestAlbum = await api('guest/' + guestId,'GET',undefined,true);
   drawGuest();
   el('guestSearch').oninput = drawGuest;
@@ -211,7 +211,7 @@ async function guestFlow() {
       el('guest').hidden = true;
       el('guestGrid').replaceChildren();
       picked.clear();
-      status('Link album hiá»‡n khĂ´ng kháº£ dá»¥ng.');
+      status('Link album hiện không khả dụng.');
     }
   };
   setInterval(recheck,20000);
@@ -221,8 +221,8 @@ async function guestFlow() {
     if (result.added) {
       guestAlbum = {...guestAlbum,selected:[...new Set([...guestAlbum.selected,...picked])]};
       picked.clear();
-      status(result.round === 1 ? 'ÄĂ£ gá»­i ' + result.added + ' áº£nh.' : 'ÄĂ£ gá»­i bá»• sung láº§n ' + (result.round - 1) + ' Â· ' + result.added + ' áº£nh má»›i.');
-    } else status('CĂ¡c áº£nh nĂ y Ä‘Ă£ Ä‘Æ°á»£c gá»­i.');
+      status(result.round === 1 ? 'Đã gửi ' + result.added + ' ảnh.' : 'Đã gửi bổ sung lần ' + (result.round - 1) + ' · ' + result.added + ' ảnh mới.');
+    } else status('Các ảnh này đã được gửi.');
     guestAlbum = await api('guest/' + guestId,'GET',undefined,true);
     picked.clear();
     drawGuest();
@@ -232,7 +232,7 @@ function driveFolderLink(album) {
   const link = document.createElement('a');
   link.className = 'button';
   link.href = 'https://drive.google.com/drive/folders/' + encodeURIComponent(album.folderId);
-  link.textContent = 'Má»Ÿ thÆ° má»¥c Drive';
+  link.textContent = 'Mở thư mục Drive';
   link.target = '_blank';
   link.rel = 'noopener';
   return link;
@@ -310,7 +310,7 @@ async function copyMatchedPhotos(source, album) {
 
 async function matchLocalFiles(albumId) {
   if (!window.showDirectoryPicker) {
-    throw new Error('DĂ¹ng Chrome hoáº·c Edge trĂªn mĂ¡y tĂ­nh Ä‘á»ƒ Ä‘á»‘i chiáº¿u vĂ  sao chĂ©p áº£nh vĂ o thÆ° má»¥c mĂ¡y.');
+    throw new Error('Dùng Chrome hoặc Edge trên máy tính để đối chiếu và sao chép ảnh vào thư mục máy.');
   }
   const uid = owner?.uid;
   const key = uid + ':' + albumId;
@@ -322,23 +322,23 @@ async function matchLocalFiles(albumId) {
       throw error;
     }
     if (source.name.startsWith(localResultPrefix)) {
-      throw new Error('HĂ£y chá»n thÆ° má»¥c áº£nh nguá»“n chá»©a thÆ° má»¥c káº¿t quáº£ Studio.');
+      throw new Error('Hãy chọn thư mục ảnh nguồn chứa thư mục kết quả Studio.');
     }
     localSourceFolders.set(key,source);
   }
   const album = await api('albums/' + albumId);
-  if (owner?.uid !== uid) throw new Error('TĂ i khoáº£n Studio vá»«a thay Ä‘á»•i. HĂ£y thá»­ láº¡i.');
-  status('Äang Ä‘á»‘i chiáº¿u áº£nh khĂ¡ch Ä‘Ă£ chá»nâ€¦');
+  if (owner?.uid !== uid) throw new Error('Tài khoản Studio vừa thay đổi. Hãy thử lại.');
+  status('Đang đối chiếu ảnh khách đã chọn…');
   const scan = () => copyMatchedPhotos(source,album);
   const result = navigator.locks ? await navigator.locks.request('studio-local-copy:' + albumId,scan) : await scan();
   const summary = [
-    'ÄĂ£ chĂ©p ' + result.copied + ' áº£nh má»›i',
-    'bá» qua ' + result.skipped + ' áº£nh Ä‘Ă£ cĂ³',
-    result.missing ? result.missing + ' áº£nh chÆ°a tĂ¬m tháº¥y' : '',
-    result.ambiguous ? result.ambiguous + ' áº£nh trĂ¹ng tĂªn cáº§n kiá»ƒm tra' : '',
-    result.failed ? result.failed + ' áº£nh chĂ©p lá»—i' : ''
-  ].filter(Boolean).join(' Â· ');
-  status(summary + (result.copied || result.skipped ? ' Â· ThÆ° má»¥c: ' + result.outputName : '') + '.');
+    'Đã chép ' + result.copied + ' ảnh mới',
+    'bỏ qua ' + result.skipped + ' ảnh đã có',
+    result.missing ? result.missing + ' ảnh chưa tìm thấy' : '',
+    result.ambiguous ? result.ambiguous + ' ảnh trùng tên cần kiểm tra' : '',
+    result.failed ? result.failed + ' ảnh chép lỗi' : ''
+  ].filter(Boolean).join(' · ');
+  status(summary + (result.copied || result.skipped ? ' · Thư mục: ' + result.outputName : '') + '.');
 }
 
 function readDownloadedPhotos(key) {
@@ -357,9 +357,9 @@ async function saveOriginalPhoto(folder, photo, token) {
   if (photo.key) headers['X-Goog-Drive-Resource-Keys'] = photo.id + '/' + photo.key;
   const response = await fetch(url,{headers});
   if (response.status === 401) {
-    throw Object.assign(new Error('Quyá»n Ä‘á»c Drive Ä‘Ă£ háº¿t háº¡n. HĂ£y káº¿t ná»‘i láº¡i Drive Ä‘á»ƒ táº£i tiáº¿p.'),{expired:true});
+    throw Object.assign(new Error('Quyền đọc Drive đã hết hạn. Hãy kết nối lại Drive để tải tiếp.'),{expired:true});
   }
-  if (!response.ok || !response.body) throw new Error('Drive khĂ´ng tráº£ Ä‘Æ°á»£c tá»‡p gá»‘c.');
+  if (!response.ok || !response.body) throw new Error('Drive không trả được tệp gốc.');
 
   const safeName = photo.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/[. ]+$/,'') || photo.id;
   const extension = safeName.match(/\.[^.]+$/)?.[0] || '';
@@ -388,18 +388,18 @@ async function saveOriginalPhoto(folder, photo, token) {
 
 function downloadSelectedPhotos(album) {
   if (!window.showDirectoryPicker) {
-    throw new Error('DĂ¹ng Chrome hoáº·c Edge trĂªn mĂ¡y tĂ­nh Ä‘á»ƒ chá»n thÆ° má»¥c vĂ  táº£i áº£nh theo lĂ´.');
+    throw new Error('Dùng Chrome hoặc Edge trên máy tính để chọn thư mục và tải ảnh theo lô.');
   }
   const uid = owner?.uid;
-  if (!uid) throw new Error('HĂ£y Ä‘Äƒng nháº­p Studio trÆ°á»›c.');
+  if (!uid) throw new Error('Hãy đăng nhập Studio trước.');
   const key = 'studio-downloaded:' + uid + ':' + album.id;
   const selected = new Set(album.selected);
   const photos = album.photos.filter(photo => selected.has(photo.id));
   const dialog = document.createElement('dialog');
   dialog.className = 'result-files';
-  dialog.setAttribute('aria-label','Táº£i áº£nh khĂ¡ch Ä‘Ă£ chá»n');
+  dialog.setAttribute('aria-label','Tải ảnh khách đã chọn');
   const title = document.createElement('h3');
-  title.textContent = 'Táº£i toĂ n bá»™ áº£nh khĂ¡ch Ä‘Ă£ chá»n';
+  title.textContent = 'Tải toàn bộ ảnh khách đã chọn';
   const note = document.createElement('p');
   note.setAttribute('aria-live','polite');
   const warning = document.createElement('p');
@@ -415,7 +415,7 @@ function downloadSelectedPhotos(album) {
   let token = driveSession?.uid === uid && driveSession.expires > Date.now() ? driveSession.token : null;
   let busy = false;
   let downloaded = readDownloadedPhotos(key);
-  const connect = makeButton('Káº¿t ná»‘i Google Drive',() => {});
+  const connect = makeButton('Kết nối Google Drive',() => {});
   connect.onclick = async () => {
     connect.disabled = true;
     try {
@@ -428,7 +428,7 @@ function downloadSelectedPhotos(album) {
       refresh();
     }
   };
-  const start = makeButton('Chá»n thÆ° má»¥c vĂ  táº£i áº£nh má»›i',() => {},'primary');
+  const start = makeButton('Chọn thư mục và tải ảnh mới',() => {},'primary');
   start.onclick = async () => {
     if (busy || owner?.uid !== uid || !token) return;
     busy = true;
@@ -437,7 +437,7 @@ function downloadSelectedPhotos(album) {
     try {
       folder = await window.showDirectoryPicker({mode:'readwrite',id:'studio-originals'});
     } catch (error) {
-      if (error.name !== 'AbortError') warning.textContent = 'KhĂ´ng má»Ÿ Ä‘Æ°á»£c thÆ° má»¥c lÆ°u. HĂ£y chá»n thÆ° má»¥c khĂ¡c.';
+      if (error.name !== 'AbortError') warning.textContent = 'Không mở được thư mục lưu. Hãy chọn thư mục khác.';
       busy = false;
       refresh();
       return;
@@ -451,10 +451,10 @@ function downloadSelectedPhotos(album) {
       for (const photo of photos) {
         if (downloaded.has(photo.id)) continue;
         if (owner?.uid !== uid) {
-          warning.textContent = 'TĂ i khoáº£n Studio Ä‘Ă£ thay Ä‘á»•i. LÆ°á»£t táº£i Ä‘Ă£ dá»«ng.';
+          warning.textContent = 'Tài khoản Studio đã thay đổi. Lượt tải đã dừng.';
           break;
         }
-        rows.get(photo.id).textContent = photo.name + ' Â· Äang táº£i';
+        rows.get(photo.id).textContent = photo.name + ' · Đang tải';
         try {
           await saveOriginalPhoto(folder,photo,token);
         } catch (error) {
@@ -462,18 +462,18 @@ function downloadSelectedPhotos(album) {
             token = null;
             if (owner?.uid === uid) storeDriveSession(null);
             warning.textContent = error.message;
-            rows.get(photo.id).textContent = photo.name + ' Â· ChÆ°a táº£i';
+            rows.get(photo.id).textContent = photo.name + ' · Chưa tải';
             break;
           }
           failed++;
-          rows.get(photo.id).textContent = photo.name + ' Â· Táº£i lá»—i';
+          rows.get(photo.id).textContent = photo.name + ' · Tải lỗi';
           continue;
         }
         downloaded.add(photo.id);
-        rows.get(photo.id).textContent = photo.name + ' Â· âœ“ ÄĂ£ táº£i';
+        rows.get(photo.id).textContent = photo.name + ' · ✓ Đã tải';
         try { localStorage.setItem(key,JSON.stringify([...downloaded])); }
         catch {
-          warning.textContent = 'ÄĂ£ lÆ°u tá»‡p nhÆ°ng trĂ¬nh duyá»‡t khĂ´ng lÆ°u Ä‘Æ°á»£c dáº¥u Ä‘Ă£ táº£i cho láº§n má»Ÿ sau.';
+          warning.textContent = 'Đã lưu tệp nhưng trình duyệt không lưu được dấu đã tải cho lần mở sau.';
         }
         refresh();
       }
@@ -481,7 +481,7 @@ function downloadSelectedPhotos(album) {
     try {
       if (navigator.locks) await navigator.locks.request(key,download);
       else await download();
-      if (failed) warning.textContent += (warning.textContent ? ' ' : '') + failed + ' áº£nh lá»—i. Báº¡n cĂ³ thá»ƒ báº¥m táº£i láº¡i.';
+      if (failed) warning.textContent += (warning.textContent ? ' ' : '') + failed + ' ảnh lỗi. Bạn có thể bấm tải lại.';
     } catch (error) {
       warning.textContent = error.message;
     } finally {
@@ -489,20 +489,20 @@ function downloadSelectedPhotos(album) {
       refresh();
     }
   };
-  const close = makeButton('ÄĂ³ng',() => dialog.close());
+  const close = makeButton('Đóng',() => dialog.close());
   dialog.addEventListener('cancel',event => { if (busy) event.preventDefault(); });
   dialog.addEventListener('close',() => dialog.remove(),{once:true});
 
   function refresh() {
     const count = photos.filter(photo => downloaded.has(photo.id)).length;
-    note.textContent = count + '/' + photos.length + ' áº£nh Ä‘Ă£ táº£i trĂªn trĂ¬nh duyá»‡t nĂ y';
+    note.textContent = count + '/' + photos.length + ' ảnh đã tải trên trình duyệt này';
     connect.hidden = !!token || count === photos.length;
     start.disabled = busy || !token || count === photos.length;
     close.disabled = busy;
   }
   function updateRows() {
     for (const photo of photos) {
-      rows.get(photo.id).textContent = photo.name + (downloaded.has(photo.id) ? ' Â· âœ“ ÄĂ£ táº£i' : ' Â· ChÆ°a táº£i');
+      rows.get(photo.id).textContent = photo.name + (downloaded.has(photo.id) ? ' · ✓ Đã tải' : ' · Chưa tải');
     }
   }
   actions.append(connect,start,close);
@@ -516,8 +516,8 @@ function downloadSelectedPhotos(album) {
 async function showRounds(id,target) {
   const album = await api('albums/' + id);
   const photos = new Map(album.photos.map(photo => [photo.id,photo]));
-  const scopes = [{label:'Táº¥t cáº£',ids:album.selected}, ...album.rounds.map((round,index) => ({
-    ...round,label:index ? 'Bá»• sung láº§n ' + index : 'Gá»­i láº§n Ä‘áº§u'
+  const scopes = [{label:'Tất cả',ids:album.selected}, ...album.rounds.map((round,index) => ({
+    ...round,label:index ? 'Bổ sung lần ' + index : 'Gửi lần đầu'
   }))];
   const filter = document.createElement('div');
   filter.className = 'result-actions';
@@ -534,7 +534,7 @@ async function showRounds(id,target) {
     const scope = scopes[index];
     const files = scope.ids.map(id => photos.get(id)).filter(Boolean);
     const heading = document.createElement('h4');
-    heading.textContent = scope.label + (scope.time ? ' Â· ' + timeLocal.format(new Date(scope.time)) : '');
+    heading.textContent = scope.label + (scope.time ? ' · ' + timeLocal.format(new Date(scope.time)) : '');
     const text = document.createElement('p');
     text.className = 'record-codes';
     text.textContent = files.map(file => file.name).join(', ');
@@ -544,15 +544,15 @@ async function showRounds(id,target) {
     })));
     const actions = document.createElement('div');
     actions.className = 'result-actions';
-    actions.append(makeButton('Copy mĂ£ Lightroom',() => copy(codes.join(', ')),'primary'),
-      makeButton('Copy tĂªn tá»‡p gá»‘c',() => copy(text.textContent)),
-      makeButton('Äá»‘i chiáº¿u thÆ° má»¥c trĂªn mĂ¡y',() => matchLocalFiles(album.id)),
-      makeButton('Táº£i áº£nh khĂ¡ch Ä‘Ă£ chá»n',() => downloadSelectedPhotos(album)),
+    actions.append(makeButton('Copy mã Lightroom',() => copy(codes.join(', ')),'primary'),
+      makeButton('Copy tên tệp gốc',() => copy(text.textContent)),
+      makeButton('Đối chiếu thư mục trên máy',() => matchLocalFiles(album.id)),
+      makeButton('Tải ảnh khách đã chọn',() => downloadSelectedPhotos(album)),
       driveFolderLink(album));
     panel.replaceChildren(heading,text,actions);
   }
   if (!album.selected.length) {
-    target.textContent = 'KhĂ¡ch chÆ°a gá»­i áº£nh.';
+    target.textContent = 'Khách chưa gửi ảnh.';
     return;
   }
   select(scopes.length === 2 ? 1 : 0);
@@ -567,14 +567,14 @@ function albumTitle(album) {
 function albumMeta(album) {
   const info = document.createElement('p');
   info.className = 'sub';
-  info.textContent = timeLocal.format(new Date(album.createdAt)) + ' Â· ' + (album.revoked ? 'ÄĂ£ xĂ³a link khĂ¡ch' : album.locked ? 'ÄĂ£ khĂ³a link' : 'Link Ä‘ang má»Ÿ');
+  info.textContent = timeLocal.format(new Date(album.createdAt)) + ' · ' + (album.revoked ? 'Đã xóa link khách' : album.locked ? 'Đã khóa link' : 'Link đang mở');
   return info;
 }
 function openAlbumLink(album) {
   const link = document.createElement('a');
   link.className = 'button';
   link.href = albumLink(album.id);
-  link.textContent = 'Má»Ÿ album';
+  link.textContent = 'Mở album';
   link.target = '_blank';
   link.rel = 'noopener';
   return link;
@@ -587,10 +587,10 @@ async function loadAlbums() {
     row.className = 'record';
     const info = document.createElement('p');
     info.className = 'sub';
-    info.textContent = 'KhĂ¡ch Ä‘Ă£ chá»n ' + album.selectedCount + ' áº£nh Â· Bá»• sung ' + (album.supplementCount ?? 0) + ' áº£nh';
+    info.textContent = 'Khách đã chọn ' + album.selectedCount + ' ảnh · Bổ sung ' + (album.supplementCount ?? 0) + ' ảnh';
     const group = document.createElement('div');
     group.className = 'result-actions';
-    group.append(makeButton('Má»Ÿ trong Studio',async () => {
+    group.append(makeButton('Mở trong Studio',async () => {
       const detail = await api('albums/' + album.id);
       tab('create');
       resetAlbumForm();
@@ -599,22 +599,22 @@ async function loadAlbums() {
       el('limit').value = detail.limit;
       updateCaption();
       setPreview({id:detail.folderId,name:detail.name,photos:detail.photos});
-    }),makeButton('Xem káº¿t quáº£ album nĂ y',() => openResults(album.id)),
-    makeButton('Äá»•i tĂªn',async () => {
-      const name = window.prompt('TĂªn má»›i cá»§a album',album.name)?.trim();
+    }),makeButton('Xem kết quả album này',() => openResults(album.id)),
+    makeButton('Đổi tên',async () => {
+      const name = window.prompt('Tên mới của album',album.name)?.trim();
       if (!name || name === album.name) return;
-      if (name.length > 100) throw new Error('TĂªn album tá»‘i Ä‘a 100 kĂ½ tá»±.');
+      if (name.length > 100) throw new Error('Tên album tối đa 100 ký tự.');
       await api('albums/' + album.id,'PATCH',{name});
       await loadAlbums();
     }));
     if (!album.revoked) group.append(openAlbumLink(album),
-      makeButton('Sao chĂ©p link',() => copy(albumLink(album.id)),'primary'),
-      makeButton(album.locked ? 'Má»Ÿ láº¡i link' : 'KhĂ³a link',async () => {
+      makeButton('Sao chép link',() => copy(albumLink(album.id)),'primary'),
+      makeButton(album.locked ? 'Mở lại link' : 'Khóa link',async () => {
         await api('albums/' + album.id,'PATCH',{locked:!album.locked});
         await loadAlbums();
       }),
-      makeButton('XĂ³a link khĂ¡ch',async () => {
-        if (!window.confirm('XĂ³a link khĂ¡ch cá»§a â€œ' + album.name + 'â€? Album vĂ  áº£nh Ä‘Ă£ chá»n váº«n Ä‘Æ°á»£c lÆ°u.')) return;
+      makeButton('Xóa link khách',async () => {
+        if (!window.confirm('Xóa link khách của “' + album.name + '”? Album và ảnh đã chọn vẫn được lưu.')) return;
         await api('albums/' + album.id,'PATCH',{revoke:true});
         await loadAlbums();
       }));
@@ -622,14 +622,14 @@ async function loadAlbums() {
     return row;
   });
   el('albumList').replaceChildren(...rows);
-  if (!rows.length) el('albumList').textContent = 'ChÆ°a cĂ³ album.';
+  if (!rows.length) el('albumList').textContent = 'Chưa có album.';
 }
 async function renderResults() {
   const id = selectedAlbumId;
   const query = el('resultSearch').value.trim().toLowerCase();
   const selected = albumsCache.find(album => album.id === id);
   el('resultScope').hidden = !id;
-  el('resultAlbumLabel').textContent = selected ? 'Káº¿t quáº£ cá»§a â€œ' + selected.name + 'â€' : '';
+  el('resultAlbumLabel').textContent = selected ? 'Kết quả của “' + selected.name + '”' : '';
   const list = albumsCache.filter(album => (!id || id === album.id) && album.selectedCount > 0);
   const rows = [];
   for (const album of list) {
@@ -637,19 +637,19 @@ async function renderResults() {
     row.className = 'record';
     const badge = document.createElement('p');
     badge.className = 'sub';
-    badge.textContent = album.selectedCount + ' áº£nh Â· Bá»• sung ' + Math.max(0,album.roundCount - 1) + ' láº§n';
+    badge.textContent = album.selectedCount + ' ảnh · Bổ sung ' + Math.max(0,album.roundCount - 1) + ' lần';
     const details = document.createElement('div');
     row.append(albumTitle(album),albumMeta(album),badge);
     if (id || query) {
       const fileNames = await showRounds(album.id,details);
       if (query && ![album.name,fileNames || ''].some(value => value.toLowerCase().includes(query))) continue;
-    } else row.append(makeButton('Xem tá»«ng láº§n gá»­i',() => showRounds(album.id,details),'primary'));
+    } else row.append(makeButton('Xem từng lần gửi',() => showRounds(album.id,details),'primary'));
     row.append(details);
     rows.push(row);
   }
   if (id !== selectedAlbumId || query !== el('resultSearch').value.trim().toLowerCase()) return;
   el('resultList').replaceChildren(...rows);
-  el('resultsNote').textContent = rows.length ? '' : id ? 'Album nĂ y chÆ°a cĂ³ káº¿t quáº£ phĂ¹ há»£p.' : 'ChÆ°a cĂ³ káº¿t quáº£ phĂ¹ há»£p.';
+  el('resultsNote').textContent = rows.length ? '' : id ? 'Album này chưa có kết quả phù hợp.' : 'Chưa có kết quả phù hợp.';
 }
 async function openResults(id) {
   selectedAlbumId = id;
@@ -668,22 +668,22 @@ function setPreview(folder) {
   previewFolder = folder;
   const has = Boolean(folder);
   el('useFolderName').disabled = !has;
-  el('folderName').textContent = folder?.name || 'ChÆ°a táº£i thÆ° má»¥c';
-  el('fileCount').textContent = has ? folder.photos.length + ' áº£nh' : 'â€”';
-  el('size').textContent = Number.isFinite(folder?.bytes) ? (folder.bytes / 1e6).toLocaleString('vi-VN',{maximumFractionDigits:2}) + ' MB' : 'â€”';
-  el('modified').textContent = folder?.modified ? timeLocal.format(new Date(folder.modified)) : 'â€”';
-  el('loadedAt').textContent = has ? timeLocal.format(new Date()) : 'â€”';
-  el('folderStatus').textContent = has ? 'âœ“ Quyá»n chia sáº» Â· Báº¥t ká»³ ai cĂ³ Ä‘Æ°á»ng liĂªn káº¿t' : 'DĂ¡n Ä‘Æ°á»ng liĂªn káº¿t tá»« Google Drive Ä‘á»ƒ táº£i danh sĂ¡ch áº£nh.';
-  el('previewCount').textContent = has ? folder.photos.length + '/' + folder.photos.length + ' áº£nh' : '';
+  el('folderName').textContent = folder?.name || 'Chưa tải thư mục';
+  el('fileCount').textContent = has ? folder.photos.length + ' ảnh' : '—';
+  el('size').textContent = Number.isFinite(folder?.bytes) ? (folder.bytes / 1e6).toLocaleString('vi-VN',{maximumFractionDigits:2}) + ' MB' : '—';
+  el('modified').textContent = folder?.modified ? timeLocal.format(new Date(folder.modified)) : '—';
+  el('loadedAt').textContent = has ? timeLocal.format(new Date()) : '—';
+  el('folderStatus').textContent = has ? '✓ Quyền chia sẻ · Bất kỳ ai có đường liên kết' : 'Dán đường liên kết từ Google Drive để tải danh sách ảnh.';
+  el('previewCount').textContent = has ? folder.photos.length + '/' + folder.photos.length + ' ảnh' : '';
   drawGallery(el('preview'),folder?.photos || []);
   el('previewPanel').hidden = !has;
 }
 function clientName() {
   const name = el('name').value.trim();
-  return el('strip').checked ? name.normalize('NFD').replace(/\p{M}/gu,'').replace(/Ä‘/g,'d').replace(/Ä/g,'D') : name;
+  return el('strip').checked ? name.normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/Đ/g,'D') : name;
 }
 function updateCaption() {
-  el('caption').textContent = clientName().toLocaleUpperCase('vi') || 'â€”';
+  el('caption').textContent = clientName().toLocaleUpperCase('vi') || '—';
 }
 function resetAlbumForm() {
   el('createForm').reset();
@@ -695,7 +695,7 @@ function resetAlbumForm() {
 function ownerFlow() {
   if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.appId) {
     el('login').disabled = true;
-    status('Cáº§n nháº­p cáº¥u hĂ¬nh Firebase Web cá»§a dá»± Ă¡n chonanhtudrive Ä‘á»ƒ báº­t Ä‘Äƒng nháº­p.');
+    status('Cần nhập cấu hình Firebase Web của dự án chonanhtudrive để bật đăng nhập.');
     return;
   }
   auth = getAuth(initializeApp(firebaseConfig));
@@ -708,7 +708,7 @@ function ownerFlow() {
     el('access').hidden = Boolean(user);
     el('logout').hidden = !user;
     el('identity').textContent = user?.email || '';
-    el('mode').textContent = user ? 'â— ÄĂ£ Ä‘Äƒng nháº­p Google' : 'â— ChÆ°a Ä‘Äƒng nháº­p';
+    el('mode').textContent = user ? '● Đã đăng nhập Google' : '● Chưa đăng nhập';
     if (changed || !user) {
       previewFolder = null;
       localSourceFolders.clear();
@@ -737,7 +737,7 @@ function ownerFlow() {
   el('reset').onclick = resetAlbumForm;
   el('paste').onclick = () => run(el('paste'),async () => {
     try { el('folder').value = (await navigator.clipboard.readText()).trim(); }
-    catch { el('folder').focus(); throw new Error('DĂ¡n link trá»±c tiáº¿p vĂ o Ă´ Google Drive.'); }
+    catch { el('folder').focus(); throw new Error('Dán link trực tiếp vào ô Google Drive.'); }
     el('folder').oninput();
   });
   el('name').oninput = el('strip').onchange = updateCaption;
@@ -764,7 +764,7 @@ function ownerFlow() {
       const {id:created} = await driveRequest('albums',{name:clientName(),limit:Number(el('limit').value),folderId:id});
       el('shareUrl').value = albumLink(created);
       el('openShare').href = el('shareUrl').value;
-      el('shareDetails').textContent = clientName() + ' Â· ' + (Number(el('limit').value) ? 'Tá»‘i Ä‘a ' + el('limit').value + ' áº£nh' : 'KhĂ´ng giá»›i háº¡n');
+      el('shareDetails').textContent = clientName() + ' · ' + (Number(el('limit').value) ? 'Tối đa ' + el('limit').value + ' ảnh' : 'Không giới hạn');
       el('shareResults').onclick = () => run(el('shareResults'),() => openResults(created));
       el('share').hidden = false;
       await copy(el('shareUrl').value);
