@@ -1,11 +1,12 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import {getAuth,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getAuth,GoogleAuthProvider,onAuthStateChanged,reauthenticateWithPopup,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import {firebaseConfig} from './firebase-config.js';
 
 const el = id => document.getElementById(id);
 const viewPhoto = createPhotoViewer(el('viewer'));
 const guestId = new URLSearchParams(location.search).get('album');
-let auth, owner, driveToken, previewFolder, guestAlbum;
+let auth, owner, previewFolder, guestAlbum;
+let driveSession;
 const picked = new Set();
 let selectedAlbumId = null;
 let albumsCache = [];
@@ -34,7 +35,7 @@ async function api(path,method = 'GET',data,guest = false) {
   const result = await fetch('/api/' + path,{method,headers,body:data ? JSON.stringify(data) : undefined});
   const payload = await result.json();
   if (!guest && currentOwner.uid !== owner?.uid) throw new Error('Tài khoản vừa thay đổi. Hãy thử lại.');
-  if (!result.ok) throw Object.assign(new Error(payload.error || 'Máy chủ chưa phản hồi.'),{status:result.status});
+  if (!result.ok) throw Object.assign(new Error(payload.error || 'Máy chủ chưa phản hồi.'),{status:result.status,code:payload.code});
   return payload;
 }
 function albumLink(id) {
@@ -49,12 +50,48 @@ function folderId() {
   if (!id) throw new Error('Nhập URL thư mục Google Drive.');
   return id;
 }
-async function login(includeDrive = false) {
+function storedDriveSession(uid) {
+  try { return JSON.parse(sessionStorage.getItem('studio-drive:' + uid)); }
+  catch { return null; }
+}
+function storeDriveSession(session) {
+  driveSession = session;
+  if (!owner) return;
+  try {
+    if (session) sessionStorage.setItem('studio-drive:' + owner.uid,JSON.stringify(session));
+    else sessionStorage.removeItem('studio-drive:' + owner.uid);
+  } catch {}
+}
+async function login() {
+  await signInWithPopup(auth,new GoogleAuthProvider());
+}
+async function getDriveToken() {
+  const account = owner;
+  if (!account) throw new Error('Hãy đăng nhập Studio trước.');
+  const cached = driveSession?.uid === account.uid ? driveSession : storedDriveSession(account.uid);
+  if (cached?.uid === account.uid && cached.expires > Date.now()) {
+    driveSession = cached;
+    return cached.token;
+  }
   const provider = new GoogleAuthProvider();
-  if (includeDrive) provider.addScope('https://www.googleapis.com/auth/drive.readonly');
-  const result = await signInWithPopup(auth,provider);
-  owner = result.user;
-  driveToken = GoogleAuthProvider.credentialFromResult(result)?.accessToken;
+  provider.addScope('https://www.googleapis.com/auth/drive.readonly');
+  provider.setCustomParameters({login_hint:account.email || ''});
+  const result = await reauthenticateWithPopup(account,provider);
+  const token = GoogleAuthProvider.credentialFromResult(result)?.accessToken;
+  if (result.user.uid !== owner?.uid || result.user.uid !== account.uid) {
+    throw new Error('Hãy cấp quyền Drive bằng cùng tài khoản đang đăng nhập Studio.');
+  }
+  if (!token) throw new Error('Google chưa trả quyền truy cập Drive. Hãy thử cấp quyền lại.');
+  storeDriveSession({uid:account.uid,token,expires:Date.now() + 50 * 60 * 1000});
+  return token;
+}
+async function driveRequest(path, data) {
+  const driveToken = await getDriveToken();
+  try { return await api(path,'POST',{...data,driveToken}); }
+  catch (error) {
+    if (error.code === 'drive-token-expired') storeDriveSession(null);
+    throw error;
+  }
 }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); status('Đã sao chép.'); }
@@ -348,7 +385,7 @@ function ownerFlow() {
     el('mode').textContent = user ? '● Đã đăng nhập Google' : '● Chưa đăng nhập';
     if (changed || !user) {
       previewFolder = null;
-      if (!user) driveToken = null;
+      driveSession = user ? storedDriveSession(user.uid) : null;
       el('albumList').replaceChildren();
       el('resultList').replaceChildren();
       albumsCache = [];
@@ -358,7 +395,7 @@ function ownerFlow() {
     }
   });
   el('login').onclick = () => run(el('login'),() => login());
-  el('logout').onclick = () => run(el('logout'),() => signOut(auth));
+  el('logout').onclick = () => run(el('logout'),async () => { storeDriveSession(null); await signOut(auth); });
   el('createTab').onclick = () => tab('create');
   el('historyTab').onclick = () => run(el('historyTab'),async () => { tab('history'); await loadAlbums(); });
   el('refresh').onclick = () => run(el('refresh'),loadAlbums);
@@ -388,8 +425,7 @@ function ownerFlow() {
   });
   el('load').onclick = () => run(el('load'),async () => {
     const id = folderId();
-    if (!driveToken) await login(true);
-    const folder = await api('drive','POST',{folderId:id,driveToken}).catch(error => { driveToken = null; throw error; });
+    const folder = await driveRequest('drive',{folderId:id});
     setPreview(folder);
     if (!el('name').value.trim()) el('name').value = folder.name.slice(0,100);
     updateCaption();
@@ -398,9 +434,7 @@ function ownerFlow() {
     event.preventDefault();
     run(el('publish'),async () => {
       const id = folderId();
-      if (!driveToken) await login(true);
-      const {id:created} = await api('albums','POST',{name:clientName(),limit:Number(el('limit').value),folderId:id,driveToken})
-        .catch(error => { driveToken = null; throw error; });
+      const {id:created} = await driveRequest('albums',{name:clientName(),limit:Number(el('limit').value),folderId:id});
       el('shareUrl').value = albumLink(created);
       el('openShare').href = el('shareUrl').value;
       el('shareDetails').textContent = clientName() + ' · ' + (Number(el('limit').value) ? 'Tối đa ' + el('limit').value + ' ảnh' : 'Không giới hạn');

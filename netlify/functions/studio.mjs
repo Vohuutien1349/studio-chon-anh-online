@@ -4,9 +4,10 @@ import {getAuth} from 'firebase-admin/auth';
 import {getFirestore} from 'firebase-admin/firestore';
 
 class RequestError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -17,7 +18,18 @@ const roles = new Set(['reader', 'commenter', 'writer', 'owner']);
 const canSharePublicly = item => item.permissions?.some(permission => permission.type === 'anyone' && roles.has(permission.role));
 
 function services() {
-  const app = getApps()[0] || initializeApp({credential:cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON))});
+  let app = getApps()[0];
+  if (!app) {
+    const credential = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    if (!credential) {
+      throw new RequestError(503,'Netlify chưa có biến FIREBASE_SERVICE_ACCOUNT_JSON cho Functions.','firebase-config-missing');
+    }
+    try {
+      app = initializeApp({credential:cert(JSON.parse(credential))});
+    } catch {
+      throw new RequestError(503,'Giá trị FIREBASE_SERVICE_ACCOUNT_JSON phải là toàn bộ JSON tài khoản dịch vụ Firebase hợp lệ.','firebase-config-invalid');
+    }
+  }
   return {auth:getAuth(app), db:getFirestore(app)};
 }
 
@@ -38,7 +50,7 @@ async function driveJson(path, query, token) {
   url.search = new URLSearchParams(query);
   const response = await fetch(url,{headers:{authorization:'Bearer ' + token},signal:AbortSignal.timeout(10000)});
   if (!response.ok) {
-    if (response.status === 401) throw new RequestError(401,'Phiên truy cập Google Drive đã hết hạn.');
+    if (response.status === 401) throw new RequestError(401,'Phiên truy cập Google Drive đã hết hạn. Bấm Tải ảnh để cấp lại quyền.','drive-token-expired');
     if (response.status === 403) throw new RequestError(403,'Google Drive chưa cấp quyền đọc. Kiểm tra Drive API và chấp thuận quyền đọc khi đăng nhập.');
     if (response.status === 404) throw new RequestError(404,'Không tìm thấy thư mục Google Drive.');
     throw new RequestError(502,'Google Drive chưa trả được danh sách ảnh.');
@@ -48,7 +60,7 @@ async function driveJson(path, query, token) {
 
 export async function readFolder(id, token, get = driveJson) {
   if (typeof id !== 'string' || !driveId.test(id)) throw new RequestError(400,'Link thư mục Drive không hợp lệ.');
-  if (typeof token !== 'string' || !token || token.length > 4096) throw new RequestError(401,'Hãy cấp quyền truy cập Google Drive.');
+  if (typeof token !== 'string' || !token || token.length > 4096) throw new RequestError(401,'Hãy cấp quyền truy cập Google Drive.','drive-token-expired');
   const folder = await get('files/' + id,{
     fields:'id,name,mimeType,permissions(type,role),modifiedTime',supportsAllDrives:'true'
   },token);
@@ -179,7 +191,7 @@ export default async function handler(request) {
     }
     throw new RequestError(404,'Không tìm thấy chức năng.');
   } catch (error) {
-    if (error instanceof RequestError) return respond({error:error.message},error.status);
+    if (error instanceof RequestError) return respond({error:error.message,code:error.code},error.status);
     if (error instanceof SyntaxError) return respond({error:'Dữ liệu hoặc cấu hình máy chủ không hợp lệ.'},400);
     console.error('Studio request failed',error.code || error.name);
     return respond({error:'Studio chưa xử lý được yêu cầu. Kiểm tra cấu hình Firebase hoặc thử lại.'},500);
