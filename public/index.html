@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Studio Chọn Ảnh Online</title><link rel="stylesheet" href="style.css">
+<style>
+#access[hidden],#create[hidden],#owner[hidden],#guest[hidden]{display:none}
+.online-grid{grid-template-columns:repeat(auto-fill,minmax(min(150px,42vw),1fr));gap:10px}
+.online-grid section{min-width:0}.online-grid .photo{border-radius:8px}.photo-actions{display:flex;gap:4px;margin-top:4px}.photo-actions>*{flex:1;min-width:0;padding:5px 7px}
+.photo-actions button[aria-pressed=true]{background:var(--gold);color:#211a0c}
+#guestBar{position:sticky;bottom:0;background:var(--panel);padding:10px 0;z-index:2}
+#folder{flex:1}#history article .head{flex-wrap:wrap}.online-panel label{margin-bottom:8px}
+#albumDetails{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+#guestSearch{margin:10px 0}#send{margin-left:auto}
+</style></head>
+<body><main>
+<header><div class="brand"><span class="logo" aria-hidden="true">▧</span><div><h1>Studio Chọn Ảnh Online</h1><p id="subtitle">Quản lý album và nhận kết quả chọn ảnh</p></div></div>
+<div class="result-actions"><span id="identity" class="sub"></span><button id="logout" hidden>Đăng xuất</button></div></header>
+<p id="notice" role="status" hidden></p>
+<section id="access" class="panel online-panel"><h2>Đăng nhập Studio</h2><button class="primary" id="login">Đăng nhập bằng Google</button></section>
+<div id="owner" hidden>
+<nav aria-label="Quản lý album"><button class="active" id="createTab">Tạo album</button><button id="historyTab">Album và kết quả</button></nav>
+<section id="create">
+<div class="panel"><div class="head"><h2>Thư mục trên Google Drive</h2></div>
+<label for="folder">Link thư mục</label><div class="line"><input id="folder" type="url" placeholder="https://drive.google.com/drive/folders/…"><button id="load">Tải ảnh</button></div>
+<form id="createForm"><div class="fields"><label>Tên album<input id="name" maxlength="100" required></label><label>Giới hạn ảnh (0 = tùy ý)<input id="limit" type="number" min="0" step="1" value="0" required></label></div>
+<button class="primary" id="publish">Tạo link khách</button></form>
+<div id="share" class="success panel" hidden><h2>Link album đã sẵn sàng</h2><div class="line"><input id="shareUrl" readonly aria-label="Link gửi khách"><button id="copyShare">Sao chép link</button><a class="button" id="openShare" target="_blank" rel="noopener">Mở album</a></div></div></div>
+<div class="panel" id="previewPanel" hidden><div class="head"><h2>Ảnh xem trước</h2><span id="previewCount" class="sub"></span></div><div class="photos online-grid" id="preview"></div></div>
+</section>
+<section id="history" class="panel" hidden><div class="head"><h2>Album và kết quả</h2><button id="refresh">Làm mới</button></div><div id="albumList"></div></section>
+</div>
+<section id="guest" class="panel" hidden><div class="head"><div><h2 id="guestName"></h2><p id="guestCount" class="sub"></p></div></div>
+<input id="guestSearch" type="search" placeholder="Tìm theo tên tệp hoặc mã ảnh">
+<div class="photos online-grid" id="guestGrid"></div>
+<div class="line" id="guestBar"><strong id="selectionCount"></strong><button class="primary" id="send" disabled>Gửi ảnh đã chọn</button></div>
+</section>
+</main>
+<dialog id="viewer" class="photo-viewer" aria-label="Xem ảnh lớn"></dialog>
+<script src="viewer.js"></script><script type="module" src="app.js"></script></body></html>
