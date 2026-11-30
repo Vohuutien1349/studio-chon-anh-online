@@ -42,12 +42,12 @@ function appsScriptBackend() {
   return {url,key};
 }
 
-async function appsScriptRequest(backend, operation, {owner,id,data} = {}) {
+async function appsScriptRequest(backend, operation, {owner,id,data,email} = {}) {
   let result;
   try {
     const response = await fetch(backend.url,{
       method:'POST',
-      body:JSON.stringify({action:'studioOnline',key:backend.key,operation,owner,id,data}),
+      body:JSON.stringify({action:'studioOnline',key:backend.key,operation,owner,id,data,email}),
       signal:AbortSignal.timeout(20000)
     });
     if (!response.ok) throw new Error('Apps Script HTTP error');
@@ -76,7 +76,10 @@ async function getOwner(request, auth) {
   try {
     const identity = await auth.verifyIdToken(token);
     if (identity.firebase.sign_in_provider !== 'google.com') throw new Error('Google required');
-    return identity.uid;
+    return {
+      owner:identity.uid,
+      email:identity.email_verified === true ? identity.email : undefined
+    };
   } catch {
     throw new RequestError(401,'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
   }
@@ -181,13 +184,13 @@ export default async function handler(request) {
       }
     }
 
-    const owner = await getOwner(request,auth);
+    const {owner,email} = await getOwner(request,auth);
     if (resource === 'drive' && request.method === 'POST') {
       const {folderId,driveToken} = await request.json();
       return respond(await readFolder(folderId,driveToken));
     }
     if (resource === 'albums' && !id && request.method === 'GET') {
-      if (backend) return respond(await appsScriptRequest(backend,'list',{owner}));
+      if (backend) return respond(await appsScriptRequest(backend,'list',{owner,email}));
       const snapshot = await albums.where('owner','==',owner).select('name','folderId','locked','revoked','limit','selected','rounds','createdAt').get();
       return respond({albums:snapshot.docs.map(doc => {
         const {selected,rounds,...album} = doc.data();
@@ -207,7 +210,7 @@ export default async function handler(request) {
       }
       const key = randomBytes(24).toString('hex');
       if (backend) {
-        return respond(await appsScriptRequest(backend,'create',{owner,id:key,data:{name:name.trim(),folderId,photos:folder.photos,limit}}),201);
+        return respond(await appsScriptRequest(backend,'create',{owner,email,id:key,data:{name:name.trim(),folderId,photos:folder.photos,limit}}),201);
       }
       await albums.doc(key).create({
         owner,name:name.trim(),folderId,photos:folder.photos,limit,locked:false,
@@ -218,7 +221,7 @@ export default async function handler(request) {
     if (resource === 'albums' && albumToken.test(id || '')) {
       const ref = albums?.doc(id);
       if (request.method === 'GET') {
-        if (backend) return respond(await appsScriptRequest(backend,'detail',{owner,id}));
+        if (backend) return respond(await appsScriptRequest(backend,'detail',{owner,email,id}));
         const snapshot = await ref.get();
         if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Không tìm thấy album.');
         return respond(snapshot.data());

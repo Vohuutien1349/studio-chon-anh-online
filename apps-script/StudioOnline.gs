@@ -3,13 +3,28 @@ const ONLINE_CHUNKS = 32;
 const ONLINE_CHUNK_SIZE = 30000;
 
 function studioOnlineRequest_(input) {
-  const {operation, id, owner, data} = input;
+  const notification = {};
+  const result = studioOnlineStoreRequest_(input, notification);
+  if (result.ok && notification.event) {
+    try { studioOnlineNotify_(notification); }
+    catch { console.warn('Studio Online: không xử lý được thông báo.'); }
+  }
+  return result;
+}
+
+function studioOnlineStoreRequest_(input, notification) {
+  const {operation, id, owner, data, email} = input;
   const isGuest = ['guest','status','selection'].includes(operation);
   if (!isGuest && (typeof owner !== 'string' || !owner || owner.length > 128)) {
     return {ok:false,status:401,error:'Tài khoản Google không hợp lệ.'};
   }
   if (operation !== 'list' && !/^[a-f0-9]{48}$/.test(id || '')) {
     return {ok:false,status:404,error:'Không tìm thấy album.'};
+  }
+  if (!isGuest && ['list','detail','create'].includes(operation) && studioOnlineValidEmail_(email)) {
+    const properties = PropertiesService.getScriptProperties();
+    const key = 'STUDIO_ONLINE_EMAIL:' + owner;
+    if (properties.getProperty(key) !== email) properties.setProperty(key,email);
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -43,6 +58,7 @@ function studioOnlineRequest_(input) {
       if (!studioOnlineWrite_(sheet,last + 1,album)) {
         return {ok:false,status:413,error:'Dữ liệu album quá lớn.'};
       }
+      Object.assign(notification,{event:'create',album});
       return {ok:true,value:{id}};
     }
     const row = found?.getRow();
@@ -81,6 +97,7 @@ function studioOnlineRequest_(input) {
     album.selected.push(...added);
     album.rounds.push({ids:added,time:new Date().toISOString()});
     if (!studioOnlineWrite_(sheet,row,album)) return {ok:false,status:413,error:'Dữ liệu album quá lớn.'};
+    Object.assign(notification,{event:'selection',album,added});
     return {ok:true,value:{added:added.length,total:album.selected.length,round:album.rounds.length}};
   } finally {
     try { SpreadsheetApp.flush(); }
@@ -109,4 +126,47 @@ function studioOnlineWrite_(sheet,row,album) {
   if (row > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(),1);
   sheet.getRange(row,1,1,values.length).setValues([values]);
   return true;
+}
+
+function studioOnlineValidEmail_(value) {
+  return typeof value === 'string' && value.length <= 254 &&
+    /^[^\s,@<>]+@[^\s,@<>]+\.[^\s,@<>]+$/.test(value);
+}
+
+function studioOnlineNotify_({event,album,added = []}) {
+  const properties = PropertiesService.getScriptProperties();
+  const email = properties.getProperty('STUDIO_ONLINE_EMAIL:' + album.owner);
+  if (!studioOnlineValidEmail_(email)) return;
+  const name = album.name.replace(/[\r\n]+/g,' ');
+  const round = album.rounds.length;
+  const title = event === 'create' ? 'Đã tạo album'
+    : round === 1 ? 'Khách gửi ảnh lần đầu' : 'Khách bổ sung lần ' + (round - 1);
+  const wanted = new Set(added);
+  const names = added.length ? album.photos.filter(photo => wanted.has(photo.id)).map(photo => photo.name) : [];
+  const lines = [
+    title + ' · ' + name,
+    event === 'create' ? 'Số ảnh trong album: ' + album.photos.length
+      : 'Ảnh mới: ' + added.length + ' · Tổng đã chọn: ' + album.selected.length,
+    'Mã album: ' + album.id
+  ];
+  const text = lines.join('\n') + (names.length ? '\n\n' + names.join('\n') : '');
+  try {
+    MailApp.sendEmail({to:email,subject:'[Studio] ' + title + ' · ' + name,body:text,name:'Studio Chọn Ảnh'});
+  } catch {
+    console.warn('Studio Online: không gửi được email thông báo.');
+  }
+
+  const telegramOwner = properties.getProperty('STUDIO_TELEGRAM_OWNER_EMAIL');
+  if (telegramOwner?.trim().toLowerCase() !== email.toLowerCase()) return;
+  try {
+    const telegramText = lines.join('\n') + (names.length ? '\n\n' + names.slice(0,12).join('\n') : '') +
+      (names.length > 12 ? '\n… còn ' + (names.length - 12) + ' ảnh' : '');
+    postTelegramMessage_(escapeHtml_(telegramText.slice(0,3400)));
+  } catch {
+    console.warn('Studio Online: không gửi được Telegram.');
+  }
+}
+
+function authorizeStudioOnlineMail() {
+  console.log('Số email có thể gửi hôm nay: ' + MailApp.getRemainingDailyQuota());
 }
