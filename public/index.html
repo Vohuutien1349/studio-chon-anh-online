@@ -1,54 +1,1099 @@
-<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>Studio Chọn Ảnh Online</title><link rel="stylesheet" href="style.css?v=studio-layout">
-<style>
-.owner-account{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-#access h2{margin-bottom:10px}#share{margin-top:12px}#results .head,#previewPanel .head{flex-wrap:wrap}
-.online-grid{grid-template-columns:repeat(auto-fill,minmax(min(150px,42vw),1fr));gap:10px}
-.online-grid section{min-width:0}.online-grid .photo{border-radius:8px}
-.photo-actions{display:flex;gap:5px;margin-top:4px}.photo-actions>*{flex:1;min-width:0;padding:5px 7px}
-.photo-actions button[aria-pressed=true]{background:#ed6080;color:#220b13}
-#guestBar{position:sticky;bottom:0;background:var(--page);padding:10px 0;z-index:2}
-#guestSearch{margin:10px 0}#send{margin-left:auto}
-#guestGrid.fit img{object-fit:contain}
-.online-round{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}
-.online-round h4{margin:0;color:var(--gold)}#resultAlbumLabel{color:var(--gold)}
-@media(max-width:610px){header{align-items:flex-start}.owner-account .sub{overflow-wrap:anywhere}#guestGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Tạo album chọn ảnh và quản lý kết quả cho studio."><title>Studio Chọn Ảnh Online</title><style>
+:root{color-scheme:dark;--page:#101012;--panel:#1a1a1f;--inset:#111115;--line:#2d2d35;--muted:#aaa9b4;--text:#f2f0f4;--gold:#dbb957;--green:#9dda9c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0%,#211c14 0%,transparent 43%),var(--page);font:16px/1.5 Inter,system-ui,sans-serif;color:var(--text);min-height:100vh}main{width:calc(100% - 48px);margin:24px auto 0}header,.head,.line,.shortcuts,.guest-actions{display:flex;gap:10px;align-items:center}header,.head,.shortcuts,.guest-actions{justify-content:space-between}.brand{display:flex;gap:13px;align-items:center}.logo{color:var(--gold);background:#2c2516;border:1px solid #4b3d23;border-radius:12px;width:46px;height:46px;display:grid;place-items:center;font-size:27px}h1,h2,h3,p{margin:0}h1{font-size:26px;line-height:1.2;letter-spacing:-.035em}header p,.sub,footer{color:var(--muted);font-size:.85rem}header p{margin-top:5px}.pill,.share{border:1px solid #395136;background:#1c2a20;color:var(--green);font-size:.8rem;border-radius:7px;padding:5px 10px}.pill{border-radius:99px;white-space:nowrap}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:var(--inset);border:1px solid var(--line);padding:6px;border-radius:12px;margin:19px 0 14px}button,.button{font:inherit;font-weight:650;font-size:.86rem;background:#24242b;color:var(--text);border:1px solid #32323b;border-radius:8px;padding:8px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}button:hover,.button:hover{filter:brightness(1.22)}button:disabled{opacity:.65;cursor:wait}nav button{border-color:transparent;background:transparent;color:var(--muted);white-space:normal}nav button[aria-pressed=true],.primary{background:var(--gold);border-color:var(--gold);color:#181409}.panel{border:1px solid var(--line);border-radius:15px;padding:16px;background:var(--panel);margin-bottom:14px;box-shadow:0 8px 18px #0002}.head{margin-bottom:11px}h2{font-size:1rem;display:flex;align-items:center;gap:8px}h2 b{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:6px;background:var(--gold);color:#211a0c}h3{font-size:.95rem}.connection{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--inset);font-size:.85rem;margin-top:8px}.connection span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}.connection.green{background:#1b2720;border-color:#334839}.connection strong{color:var(--green)}label{font-size:.88rem;font-weight:550;display:block}input,textarea{font:inherit;color:var(--text);background:var(--inset);border:1px solid #35353e;border-radius:8px;padding:9px 11px;width:100%;min-width:0}input:focus,textarea:focus{outline:1px solid var(--gold)}input[type=checkbox]{width:auto;accent-color:var(--gold)}.line input{flex:1}.album{border:1px solid var(--line);background:var(--inset);border-radius:12px;padding:12px;margin:10px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:9px}.stats div{background:#1d1d23;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:.78rem;padding:6px 9px;min-width:0}.stats strong{display:block;color:var(--text);font-size:.87rem}.stats div:first-child strong{color:var(--green)}.share{margin-bottom:8px}.photos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:5px}.photo{position:relative;display:block;width:100%;aspect-ratio:3/4;padding:0;overflow:hidden;background:#2b2423 center/cover}.photo img{display:block;width:100%;height:100%;object-fit:cover}.photo.sample{background-image:url(wedding.webp);background-size:500% 100%;background-position:var(--pos) center}.photo span{position:absolute;bottom:5px;left:5px;right:auto;max-width:calc(100% - 10px);overflow:hidden;text-overflow:ellipsis;background:#111d;color:white;padding:1px 6px;border-radius:5px;font-size:.73rem}.photo[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:-3px}.photo[aria-pressed=true]::after{content:"✓";position:absolute;right:7px;top:7px;border-radius:50%;width:24px;background:var(--gold);color:#171109}.fields{display:grid;grid-template-columns:3fr 1.16fr;gap:12px}.fields input,.line input,#config input{margin-top:4px}.shortcuts{margin:8px 0;color:var(--muted);font-size:.8rem}.shortcuts button{padding:2px 8px;color:var(--gold)}.caption{background:var(--inset);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.8rem;color:var(--muted);margin:10px 0}.caption strong{color:var(--gold);margin-left:7px;overflow-wrap:anywhere}.wide{width:100%;min-height:43px}.success{border-color:#3b5839;background:#17201a}.success h2{color:var(--green)}.success p{margin:7px 0;color:var(--muted);font-size:.86rem}.success textarea{display:block;margin-bottom:8px;resize:vertical;color:var(--green)}#notice{padding:9px 12px;background:#292317;border:1px solid #594a2c;border-radius:8px;margin-bottom:10px}dialog{background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--text);padding:20px;width:min(480px,calc(100% - 30px))}dialog::backdrop{background:#000b}#config label,#config p{margin-bottom:12px}li{margin-bottom:9px}.record{padding:12px;background:var(--inset);border-radius:8px;margin-top:10px;overflow-wrap:anywhere}.record p{margin:6px 0}.guest-actions{margin-top:15px}footer{text-align:center;padding:10px 0 24px}[hidden]{display:none!important}@media(max-width:610px){main{margin-top:16px;width:calc(100% - 20px)}h1{font-size:21px}header p{font-size:.72rem}.logo{display:none}.panel{padding:11px}nav button{font-size:.76rem;padding:7px 4px}.line{flex-wrap:wrap}.line input{min-width:100%}.photos{gap:4px}.guest-grid{grid-template-columns:repeat(3,1fr)}.connection{flex-wrap:wrap}.fields{grid-template-columns:1.5fr 1fr}.shortcuts{flex-wrap:wrap}.stats{gap:4px}.stats div{padding:5px}.photo span{font-size:.63rem}}
+#results{padding:20px}#results .head{flex-wrap:wrap}#resultSearch{margin:5px 0}.result-actions,.record-head,.guest-head,.guest-tools,.receipt-meta{display:flex;gap:8px;align-items:center}.result-actions{flex-wrap:wrap}.record-head,.guest-head,.receipt-meta{justify-content:space-between}.sheet-button{background:#1b2b20;border-color:#3b5b40;color:var(--green)}.record{border:1px solid var(--line);padding:14px;border-radius:12px}.record h3,.guest-head h2{color:var(--gold);font-size:1.12rem}.record-badge{border:1px solid #77404f;border-radius:99px;padding:4px 9px;color:#ffa1b1;background:#372029;white-space:nowrap}.record .record-codes{padding:11px;margin:8px 0 12px;background:#0d0d10;border:1px solid var(--line);border-radius:8px;font: .95rem monospace;color:var(--green)}.remove-record{margin-left:auto;color:#ffa4a4;background:#322020;border-color:#704040}.guest-page main{width:min(1260px,calc(100% - 28px));margin-top:14px}.guest-page header,.guest-page footer{display:none}.guest-page #guest{background:none;padding:0;border:0;box-shadow:none}.guest-tools{margin:12px 0}.guest-grid .photo{border-radius:8px}.guest-grid .photo span{left:0;bottom:0;max-width:100%;width:100%;padding:5px 10px;text-align:left;border-radius:0}.guest-grid .photo::after{content:"♡";position:absolute;bottom:4px;right:7px;border-radius:100%;background:#18181c;color:#eee;padding:0 5px}.guest-grid .photo[aria-pressed=true]{outline-color:#e95b7b}.guest-grid .photo[aria-pressed=true]::after{content:"♥";width:auto;top:auto;background:#e95b7b;color:#1a0d12}.guest-grid.fit .photo{aspect-ratio:1}.guest-grid.fit img{object-fit:contain}#favorites[aria-pressed=true],#fitPhotos[aria-pressed=true]{border-color:#e95b7b;color:#ffa1b1}.guest-actions{position:sticky;bottom:0;z-index:2;padding:10px 0;background:var(--page)}.pink{border:1px solid #f27390;background:#ed6080;color:#220b13;border-radius:99px;padding:9px 16px}#guestStatus{min-height:1.5em;color:var(--gold)}#receipt{text-align:center;width:min(440px,calc(100% - 28px))}#receipt h2{justify-content:center;color:var(--green);margin:8px 0 3px}#receiptMessage{font-size:.88rem;color:var(--muted);margin-bottom:14px}.receipt-check{display:grid;place-items:center;width:48px;height:48px;margin:auto;border-radius:50%;border:1px solid var(--green);color:var(--green);background:#223626;font-size:1.55rem}.receipt-meta{margin-bottom:6px}.receipt-meta button{color:var(--gold)}#receiptCodes{text-align:center;color:var(--green);resize:vertical;font-family:monospace}#receiptNotice{min-height:1.4em;color:var(--green);font-size:.82rem}.guest-head button{white-space:nowrap}@media(max-width:610px){#results{padding:12px}.guest-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.record-head{align-items:start}.remove-record{margin-left:0}}
+nav{grid-template-columns:repeat(3,minmax(0,1fr))}.code-download{display:inline-block;color:var(--gold);margin-top:12px;font-size:.88rem}
+
+#preview{grid-template-columns:repeat(auto-fill,minmax(min(150px,40vw),1fr));gap:10px}#preview .photo{content-visibility:auto;contain-intrinsic-size:auto 200px}#previewCount{text-align:right}
+#resultFiles{width:min(740px,calc(100% - 30px));max-height:85vh}#resultFileLinks{display:grid;gap:7px;margin-top:12px}#resultFileLinks a{white-space:normal;overflow-wrap:anywhere;justify-content:flex-start}
+dialog.photo-viewer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#0a0a0d;color:#fff}
+.viewer-stage{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;cursor:grab}
+.viewer-stage:active{cursor:grabbing}
+.viewer-stage img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:center;pointer-events:none}
+.viewer-top,.viewer-controls{position:absolute;display:flex;align-items:center;gap:8px}
+.viewer-top{top:10px;left:10px;right:10px;flex-wrap:wrap}
+.viewer-top strong{flex:1;min-width:100px;overflow-wrap:anywhere;text-shadow:0 1px 6px #000}
+.viewer-controls{bottom:12px;left:50%;transform:translateX(-50%)}
+.photo-viewer button,.photo-viewer .button{border-radius:999px;background:#24242aeb;min-height:42px}
+.photo-viewer [data-prev],.photo-viewer [data-next]{position:absolute;top:50%;transform:translateY(-50%);font-size:1.4rem}
+.photo-viewer [data-prev]{left:10px}.photo-viewer [data-next]{right:10px}
+.viewer-message{position:absolute;bottom:64px;left:12px;right:12px;text-align:center;pointer-events:none;text-shadow:0 2px 7px #000}
+.tile-download{position:absolute;right:41px;bottom:4px;padding:4px 8px!important;border-radius:99px!important}
+.guest-grid .photo span{padding-right:80px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}#drivePreviewTools,#drivePreview,#resultFileFallback{margin-top:12px}#drivePreview iframe{width:100%;height:min(70vh,760px);border:1px solid var(--line);border-radius:8px;background:white}@media(max-width:610px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.record-scopes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.record-scopes:empty{display:none}.record-scopes button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#181409}
+#deleteConfirm p{margin:12px 0}
+#renameAlbum label{margin:12px 0}#renameAlbum .result-actions{margin-top:10px}
+.supplement-history:not(:empty){display:grid;gap:6px;margin-top:12px}.supplement-history details{padding:8px 10px;border:1px solid var(--line);border-radius:8px}.supplement-history summary{cursor:pointer;color:var(--gold)}#supplementNotification{background:var(--inset);color:var(--gold);padding:10px;margin-top:10px;border-radius:8px;overflow-wrap:anywhere}
+.supplement-round{padding:8px 10px;border:1px solid var(--line);border-radius:8px}.supplement-round h4{margin:0;color:var(--gold)}.supplement-history:not([hidden])+.result-actions{margin-top:10px}
+.photo-frame{overflow:auto;scrollbar-gutter:stable}.frame-size{display:inline-flex;align-items:center;gap:8px;margin:4px 0}.frame-size input{width:5.5rem}#previewPanel>.head{flex-wrap:wrap}#previewCount{margin-left:auto}
+#resultAlbumFilter{margin:8px 0 10px;justify-content:space-between}#resultAlbumLabel{color:var(--gold)}
+
+.frame-size select{font:inherit;color:var(--text);background:var(--inset);border:1px solid var(--line);border-radius:8px;padding:8px}.download-source{margin-left:auto} #preview .photo img{background:#24242b}
 </style></head>
 <body><main>
-<header><div class="brand"><span class="logo" aria-hidden="true">▧</span><div><h1>Studio Chọn Ảnh Online</h1><p id="subtitle">Tạo link gửi khách · Nhận kết quả · Lọc ảnh Lightroom</p></div></div>
-<div class="owner-account"><span class="pill" id="mode">● Chưa đăng nhập</span><button id="logout" hidden>Đăng xuất</button></div></header>
-<p id="notice" role="status" hidden></p>
-<section id="access" class="panel"><h2>Đăng nhập Studio</h2><button class="primary" id="login">Đăng nhập bằng Google</button></section>
-<div id="owner" hidden>
-<nav aria-label="Quản lý studio"><button id="createTab" aria-pressed="true">⌁ &nbsp; Tạo link gửi khách</button><button id="resultsTab" aria-pressed="false">▤ &nbsp; Kết quả khách gửi</button><button id="historyTab" aria-pressed="false">◷ &nbsp; Lịch sử link</button></nav>
+<header><div class="brand"><span class="logo" aria-hidden="true">▧</span><div><h1>Studio Chọn Ảnh Online</h1><p>Tạo link gửi khách · Lưu Google Sheets · Lọc ảnh Lightroom</p></div></div><span class="pill" id="mode">● Chưa kết nối</span></header>
+<nav id="nav" aria-label="Quản lý studio"><button data-tab="create" aria-pressed="true">⌁ &nbsp; Tạo link gửi khách</button><button data-tab="results" aria-pressed="false">▤ &nbsp; Kết quả khách gửi <span id="count"></span></button><button data-tab="history" aria-pressed="false">◷ &nbsp; Lịch sử link</button></nav>
+<div id="notice" role="status" hidden></div>
 <section id="create">
-<article class="panel"><div class="head"><h2><b>1</b> Tài khoản và lưu kết quả</h2></div>
-<div class="connection"><strong>✓ Tài khoản Google</strong><span id="identity"></span></div>
-<div class="connection green"><strong>▤ Bảng lưu kết quả</strong><span>Studio Online · Firebase</span></div></article>
-<article class="panel"><div class="head"><h2><b>2</b> Thư mục ảnh và thông tin khách hàng</h2><button id="reset" type="button">Làm mới</button></div>
-<label for="folder">Link thư mục ảnh trên Google Drive</label><div class="line"><input id="folder" type="url" placeholder="https://drive.google.com/drive/folders/…"><button id="paste" type="button">Dán nhanh</button><button id="load" type="button">Tải ảnh</button></div>
-<div class="album"><div class="head"><h3 id="folderName">Chưa tải thư mục</h3><button type="button" id="useFolderName" disabled>Dùng tên thư mục</button></div>
-<div class="stats"><div>Số lượng ảnh<strong id="fileCount">—</strong></div><div>Tổng dung lượng<strong id="size">—</strong></div><div>Ảnh sửa gần nhất trên Drive<strong id="modified">—</strong></div><div>Studio tải ảnh lúc<strong id="loadedAt">—</strong></div></div>
-<p id="folderStatus" class="share">Dán đường liên kết từ Google Drive để tải danh sách ảnh.</p></div>
-<form id="createForm"><div class="fields"><label>Tên khách hàng<input id="name" maxlength="100" required></label><label>Giới hạn ảnh (0 = Tự do)<input id="limit" type="number" min="0" step="1" value="0" required></label></div>
-<div class="shortcuts"><div>Chèn nhanh <button type="button" data-char="&">&amp;</button> <button type="button" data-char="-">−</button> <button type="button" data-char="+">+</button> <button type="button" data-char="_">_</button></div><label><input id="strip" type="checkbox"> Bỏ dấu tiếng Việt</label></div>
-<div class="caption">Tiêu đề trên trang chọn ảnh <strong id="caption">—</strong></div>
-<button class="primary wide" id="publish">Tạo và copy link gửi khách</button></form></article>
-<article class="panel" id="previewPanel" hidden><div class="head"><h2>Ảnh xem trước trong thư mục</h2><span id="previewCount" class="sub"></span><label class="frame-size">Số ảnh trong khung<input id="previewFrameSize" type="number" min="0" step="1" value="50"></label></div>
-<div class="photo-frame" tabindex="0" aria-label="Cuộn xem ảnh trong thư mục"><div class="photos online-grid" id="preview"></div></div></article>
-<article id="share" class="success panel" hidden><h2>✓ Link chọn ảnh đã sẵn sàng</h2><p id="shareDetails"></p><textarea id="shareUrl" readonly aria-label="Link gửi khách"></textarea><div class="result-actions"><button class="primary" id="copyShare">Copy link</button><a class="button" id="openShare" target="_blank" rel="noopener">Mở trang chọn ảnh</a><button id="shareResults">Xem kết quả album này</button></div></article>
+<article class="panel"><div class="head"><h2><b>1</b> Kết nối Google Apps Script và Sheets</h2><button id="settings">Cài đặt</button></div>
+<div class="connection"><strong id="webStatus"></strong><span id="webAddress"></span><button id="check">Kiểm tra</button></div>
+<div class="connection green"><strong>▤ Bảng lưu kết quả</strong><span id="sheetName"></span><a id="sheetOpen" class="button" target="_blank" rel="noopener" hidden>Mở Google Sheets</a></div></article>
+<article class="panel"><div class="head"><h2><b>2</b> Thư mục ảnh và thông tin khách hàng</h2><button id="reset">Làm mới</button></div>
+<label for="drive">Link thư mục ảnh trên Google Drive</label><div class="line"><input id="drive" type="url" placeholder="https://drive.google.com/drive/folders/…"><button id="paste">Dán nhanh</button><button id="load">Tải ảnh</button></div>
+<div class="album"><div class="head"><h3 id="folderName"></h3><button id="nameFromFolder">Dùng tên thư mục</button></div><div class="stats"><div>Số lượng ảnh<strong id="fileCount"></strong></div><div>Tổng dung lượng<strong id="size"></strong></div><div>Ảnh sửa gần nhất trên Drive<strong id="modified"></strong></div><div>Studio tải ảnh lúc<strong id="loadedAt"></strong></div></div><p class="share" id="albumStatus"></p></div>
+<form id="generate"><div class="fields"><label>Tên khách hàng<input id="client" required maxlength="100"></label><label>Giới hạn ảnh (0 = Tự do)<input id="limit" type="number" min="0" max="10000" step="1" value="0" required></label></div><div class="shortcuts"><div>Chèn nhanh <button type="button" data-char="&">&amp;</button> <button type="button" data-char="-">−</button> <button type="button" data-char="+">+</button> <button type="button" data-char="_">_</button></div><label><input id="strip" type="checkbox"> Bỏ dấu tiếng Việt</label></div><div class="caption">Tiêu đề trên trang chọn ảnh <strong id="caption"></strong></div><button class="primary wide">Tạo và copy link gửi khách</button></form></article>
+<article class="panel" id="previewPanel" hidden><div class="head"><h2>Ảnh xem trước trong thư mục</h2><label class="frame-size">Loại ảnh <select id="previewKind"><option value="all">Tất cả</option><option value="jpg">JPG</option><option value="raw">RAW</option></select></label><span class="sub" id="previewCount"></span><label class="frame-size">Số ảnh trong khung<input id="previewFrameSize" type="number" min="0" step="1" value="50" title="Nhập 0 để mở toàn bộ khung"></label></div><div class="photo-frame" tabindex="0" aria-label="Cuộn xem ảnh trong thư mục"><div class="photos" id="preview"></div></div><div id="drivePreviewTools" class="result-actions" hidden><button id="showDrivePreview" type="button" aria-expanded="false">Xem toàn bộ thư mục trong Studio</button><a id="previewDriveLink" class="button" target="_blank" rel="noopener">Mở thư mục trên Drive</a></div><div id="drivePreview" hidden></div></article>
+<article id="generated" class="panel success" hidden><h2>✓ Link chọn ảnh đã sẵn sàng</h2><p id="linkDetails"></p><textarea id="link" readonly aria-label="Link chọn ảnh"></textarea><div class="line"><button id="copyLink" class="primary">Copy link</button><a id="openLink" class="button" target="_blank" rel="noopener">Mở trang chọn ảnh</a><button id="generatedResults" type="button">Xem kết quả album này</button></div></article>
 </section>
-<section id="results" class="panel" hidden><div class="head"><h2>Danh sách ảnh khách đã gửi</h2><button class="primary" id="refreshResults">Làm mới dữ liệu</button></div><div id="resultScope" class="result-actions" hidden><strong id="resultAlbumLabel"></strong><button id="clearResults">Xem tất cả album</button></div>
-<input id="resultSearch" type="search" placeholder="Tìm theo tên khách hàng hoặc mã ảnh…"><p class="sub" id="resultsNote"></p><div id="resultList"></div></section>
-<section id="history" class="panel" hidden><div class="head"><h2>Lịch sử link album</h2><button id="refresh">Làm mới</button></div><div id="albumList"></div></section>
-</div>
-<section id="guest" class="panel" hidden><div class="guest-head"><div><h2 id="guestName"></h2><p id="guestCount" class="sub"></p></div><button id="favorites" aria-pressed="false">♡ Đã thích</button></div>
-<div class="guest-tools"><input id="guestSearch" type="search" placeholder="Tìm mã ảnh…"><button id="fitPhotos" aria-pressed="false">Đủ khung</button></div>
-<label class="frame-size">Số ảnh trong khung<input id="guestFrameSize" type="number" min="0" step="1" value="50"></label>
-<div class="photo-frame" tabindex="0" aria-label="Cuộn xem ảnh trong album"><div class="photos online-grid" id="guestGrid"></div></div>
-<div class="line" id="guestBar"><strong id="selectionCount"></strong><button class="pink" id="send" disabled>Gửi ảnh đã chọn</button></div>
-</section>
-<footer>Studio Chọn Ảnh</footer></main>
-<dialog id="viewer" class="photo-viewer" aria-label="Xem ảnh lớn"></dialog>
-<script src="viewer.js?v=studio-layout"></script><script type="module" src="app.js?v=drive-session"></script></body></html>
+<section id="results" class="panel" hidden><div class="head"><h2>Danh sách ảnh khách đã gửi</h2><div class="result-actions"><a id="resultsSheet" class="button sheet-button" target="_blank" rel="noopener" hidden>Mở Google Sheets</a><button id="refresh" class="primary">Làm mới dữ liệu</button></div></div><div id="resultAlbumFilter" class="result-actions" hidden><strong id="resultAlbumLabel"></strong><button id="clearResultAlbum" type="button">Xem tất cả album</button></div><input id="resultSearch" type="search" aria-label="Tìm theo tên khách hàng hoặc mã ảnh" placeholder="Tìm theo tên khách hàng hoặc mã ảnh…"><p class="sub" id="resultsNote"></p><p id="supplementNotification" class="sub" role="status" hidden></p><div id="records"></div></section>
+<section id="history" class="panel" hidden><div class="head"><h2>Lịch sử link album</h2><button id="refreshHistory">Làm mới</button></div><p class="sub" id="historyNote"></p><div id="historyLinks"></div></section>
+<footer>Studio Chọn Ảnh</footer>
+</main>
+<dialog id="config"><form id="configForm"><div class="head"><h2>Cài đặt kết nối</h2><button type="button" id="closeConfig" aria-label="Đóng">✕</button></div><label>URL Google Apps Script<input id="endpoint" type="url" required placeholder="https://script.google.com/macros/s/…/exec"></label><label>Khóa quản trị<input id="key" type="password" required autocomplete="off"></label><p class="sub">Dùng URL /exec của Studio và ADMIN_KEY trong Apps Script. Cấu hình được lưu trên trình duyệt này.</p><p id="configError" class="sub" role="alert" hidden></p><button id="connect" class="primary wide">Kết nối</button></form></dialog>
+<dialog id="lightbox" class="photo-viewer" aria-label="Xem ảnh lớn"></dialog>
+<dialog id="resultFiles" aria-labelledby="resultFilesTitle"><div class="head"><h2 id="resultFilesTitle">Ảnh khách đã chọn</h2><button id="closeResultFiles" type="button">Đóng</button></div><p class="sub" id="resultFilesNote" role="status"></p><div id="resultFileLinks"></div><div id="resultFileFallback" class="result-actions" hidden><button id="resultPickLocal" type="button">Đối chiếu thư mục trên máy</button><a id="resultOpenDrive" class="button" target="_blank" rel="noopener">Mở thư mục trên Drive</a></div></dialog>
+<input id="localFolder" type="file" webkitdirectory multiple hidden>
+<dialog id="renameAlbum" aria-labelledby="renameTitle"><form id="renameForm"><h2 id="renameTitle">Đổi tên album trong lịch sử</h2><label>Tên album<input id="renameValue" required maxlength="100" autofocus></label><p id="renameStatus" class="sub" role="status"></p><div class="result-actions"><button id="cancelRename" type="button">Hủy</button><button id="saveRename" type="submit" class="primary">Lưu tên</button></div></form></dialog>
+<dialog id="deleteConfirm" aria-labelledby="deleteTitle"><form method="dialog"><h2 id="deleteTitle">Xác nhận xóa</h2><p id="deleteMessage"></p><div class="result-actions"><button value="cancel" autofocus>Hủy</button><button value="confirm" class="remove-record">Xác nhận xóa</button></div></form></dialog>
+<script>
+function createPhotoViewer(dialog) {
+  dialog.innerHTML = '<div class="viewer-stage"><img draggable="false" alt=""></div>' +
+    '<div class="viewer-top"><button data-close aria-label="Đóng">✕</button><strong></strong><a class="button" target="_blank" rel="noopener">Tải tệp gốc</a><button data-like>♡ Chọn ảnh</button></div>' +
+    '<button data-prev aria-label="Ảnh trước">‹</button><button data-next aria-label="Ảnh sau">›</button>' +
+    '<div class="viewer-controls"><button data-minus aria-label="Thu nhỏ">−</button><button data-reset aria-label="Về kích thước vừa khung">100%</button><button data-plus aria-label="Phóng to">+</button></div><p class="viewer-message" role="status"></p>';
+  const get = selector => dialog.querySelector(selector);
+  const stage = get('.viewer-stage');
+  const image = get('img');
+  const message = get('.viewer-message');
+  const pointers = new Map();
+  let entries = [], index = 0, scale = 1, x = 0, y = 0;
+  let baseWidth = 0, baseHeight = 0;
+  let onToggle, getChoice;
+
+  function draw() {
+    const maxX = Math.max(0, (baseWidth * scale - stage.clientWidth) / 2);
+    const maxY = Math.max(0, (baseHeight * scale - stage.clientHeight) / 2);
+    x = Math.max(-maxX, Math.min(maxX, x));
+    y = Math.max(-maxY, Math.min(maxY, y));
+    image.style.transform = 'translate(-50%, -50%) translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+    get('[data-reset]').textContent = Math.round(scale * 100) + '%';
+  }
+  function fit() {
+    if (!image.naturalWidth || !dialog.open) return;
+    const ratio = Math.min(stage.clientWidth / image.naturalWidth, stage.clientHeight / image.naturalHeight, 1);
+    baseWidth = image.naturalWidth * ratio;
+    baseHeight = image.naturalHeight * ratio;
+    image.style.width = baseWidth + 'px';
+    image.style.height = baseHeight + 'px';
+    draw();
+  }
+  function zoom(next, clientX, clientY, shiftX = 0, shiftY = 0) {
+    const rect = stage.getBoundingClientRect();
+    const anchorX = (clientX ?? rect.left + rect.width / 2) - rect.left - rect.width / 2;
+    const anchorY = (clientY ?? rect.top + rect.height / 2) - rect.top - rect.height / 2;
+    const target = Math.min(8, Math.max(1, next));
+    x = anchorX - (anchorX - x) * target / scale + shiftX;
+    y = anchorY - (anchorY - y) * target / scale + shiftY;
+    scale = target;
+    draw();
+  }
+  function refreshChoice() {
+    const button = get('[data-like]');
+    button.hidden = !onToggle;
+    if (!onToggle) return;
+    const choice = getChoice(entries[index]);
+    button.disabled = !choice.editable;
+    button.textContent = choice.sent ? '✓ Đã gửi' : choice.picked ? '♥ Đã chọn' : '♡ Chọn ảnh';
+    button.setAttribute('aria-pressed',String(choice.sent || choice.picked));
+  }
+  function show(position) {
+    index = Math.max(0, Math.min(entries.length - 1, position));
+    const item = entries[index];
+    pointers.clear();
+    x = y = 0;
+    scale = 1;
+    message.textContent = '';
+    image.alt = item.name;
+    image.hidden = false;
+    image.dataset.fallback = item.thumb || '';
+    image.src = item.large;
+    get('strong').textContent = item.name + ' · ' + (index + 1) + '/' + entries.length;
+    const download = get('a');
+    download.hidden = !item.download;
+    if (item.download) download.href = item.download;
+    get('[data-prev]').disabled = index === 0;
+    get('[data-next]').disabled = index === entries.length - 1;
+    refreshChoice();
+    draw();
+  }
+  image.onload = fit;
+  image.onerror = () => {
+    const fallback = image.dataset.fallback;
+    if (fallback && image.getAttribute('src') !== fallback) {
+      image.src = fallback;
+      message.textContent = 'Đang dùng ảnh xem trước của Drive.';
+      return;
+    }
+    image.hidden = true;
+    message.textContent = 'Drive chưa có bản xem trước. Hãy tải tệp gốc để kiểm tra ảnh.';
+  };
+  stage.addEventListener('wheel', event => {
+    event.preventDefault();
+    zoom(scale * Math.exp(-event.deltaY * (event.deltaMode ? 0.035 : 0.002)),event.clientX,event.clientY);
+  },{passive:false});
+  stage.onpointerdown = event => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (pointers.size >= 2) return;
+    stage.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  };
+  stage.onpointermove = event => {
+    const before = pointers.get(event.pointerId);
+    if (!before) return;
+    const after = {x:event.clientX,y:event.clientY};
+    pointers.set(event.pointerId,after);
+    if (pointers.size === 2) {
+      const other = Array.from(pointers.entries()).find(([id]) => id !== event.pointerId)[1];
+      const distance = Math.hypot(before.x - other.x,before.y - other.y);
+      if (distance) zoom(scale * Math.hypot(after.x - other.x,after.y - other.y) / distance,
+        (before.x + other.x) / 2,(before.y + other.y) / 2,(after.x - before.x) / 2,(after.y - before.y) / 2);
+    } else {
+      x += after.x - before.x;
+      y += after.y - before.y;
+      draw();
+    }
+  };
+  stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = event => pointers.delete(event.pointerId);
+  stage.ondblclick = event => zoom(scale > 1 ? 1 : 2,event.clientX,event.clientY);
+  get('[data-close]').onclick = () => dialog.close();
+  get('[data-prev]').onclick = () => show(index - 1);
+  get('[data-next]').onclick = () => show(index + 1);
+  get('[data-plus]').onclick = () => zoom(scale * 1.25);
+  get('[data-minus]').onclick = () => zoom(scale / 1.25);
+  get('[data-reset]').onclick = () => zoom(1);
+  get('[data-like]').onclick = () => {
+    onToggle(entries[index]);
+    refreshChoice();
+  };
+  dialog.addEventListener('keydown',event => {
+    if (event.key === 'ArrowLeft') show(index - 1);
+    if (event.key === 'ArrowRight') show(index + 1);
+  });
+  dialog.addEventListener('close',() => pointers.clear());
+  window.addEventListener('resize',fit);
+  return (items, position, toggle, choice) => {
+    entries = items;
+    if (!entries.length) return;
+    onToggle = toggle;
+    getChoice = choice;
+    dialog.showModal();
+    show(position);
+  };
+}
+function bindPhotoFrame(input, grid) {
+  const frame = grid.parentElement;
+  function resize() {
+    const tile = grid.querySelector(':scope > :not([hidden])');
+    const requested = Number(input.value);
+    if (!tile || requested <= 0 || !grid.clientWidth) {
+      frame.style.maxHeight = '';
+      return;
+    }
+    const style = getComputedStyle(grid);
+    const columns = Math.max(1,style.gridTemplateColumns.trim().split(/\s+/).filter(track => parseFloat(track) > 0).length);
+    const rows = Math.ceil(requested / columns);
+    const gap = parseFloat(style.rowGap) || 0;
+    const margin = parseFloat(style.marginTop) || 0;
+    frame.style.maxHeight = Math.ceil(rows * tile.getBoundingClientRect().height + (rows - 1) * gap + margin) + 'px';
+  }
+  input.addEventListener('input',resize);
+  new ResizeObserver(resize).observe(grid);
+  resize();
+}
+
+const el = id => document.getElementById(id);
+const read = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+};
+const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const embeddedDeployment = null;
+const configKey = 'studio-admin-config';
+let config = read(configKey, null) || {url: embeddedDeployment};
+
+let album = null;
+const openPreview = createPhotoViewer(el('lightbox'));
+bindPhotoFrame(el('previewFrameSize'),el('preview'));
+let checked = null;
+let loadVersion = 0;
+
+function announce(message) {
+  el('notice').textContent = message;
+  el('notice').hidden = !message;
+}
+async function perform(button, action) {
+  button.disabled = true;
+  announce('');
+  try { await action(); }
+  catch (error) { announce(error.message || 'Có lỗi. Vui lòng thử lại.'); }
+  finally { button.disabled = false; }
+}
+async function api(action, data = {}, connection = config) {
+  if (!connection.url || !connection.key) throw new Error('Hãy lưu URL Apps Script và khóa quản trị trong Cài đặt.');
+  const operations = {
+    ping:'kiểm tra kết nối', folder:'đọc thư mục ảnh',
+    create:'tạo link', selectedFiles:'tìm tệp gốc'
+  };
+  const seconds = ['folder','create','selectedFiles'].includes(action) ? 120 : 45;
+  if (embeddedDeployment && connection.url === embeddedDeployment && globalThis.google?.script?.run) {
+    return new Promise((resolve,reject) => {
+      const timer = setTimeout(() => reject(new Error('Apps Script chưa phản hồi khi ' +
+        (operations[action] || 'đọc dữ liệu') + ' sau ' + seconds + ' giây.')),seconds * 1000);
+      google.script.run.withSuccessHandler(result => {
+        clearTimeout(timer);
+        if (result.ok) resolve(result);
+        else reject(new Error(result.error || 'Apps Script báo lỗi.'));
+      }).withFailureHandler(error => {
+        clearTimeout(timer);
+        reject(new Error(error.message || String(error)));
+      }).adminStudioRequest(connection.key,action,data);
+    });
+  }
+  const signal = AbortSignal.timeout(seconds * 1000);
+  try {
+    const response = await fetch(connection.url, {
+      method:'POST',
+      body:JSON.stringify({action, key:connection.key, ...data}),
+      signal
+    });
+    if (!response.ok) throw new Error('Apps Script trả lỗi HTTP ' + response.status + '.');
+    const raw = await response.text();
+    let result;
+    try { result = JSON.parse(raw); }
+    catch { throw new Error('Apps Script trả về một trang web. Kiểm tra URL /exec và quyền truy cập của bản triển khai.'); }
+    if (!result.ok) throw new Error(result.error);
+    return result;
+  } catch (error) {
+    if (signal.aborted || error.name === 'TimeoutError') {
+      const detail = action === 'create' ? ' Mở Lịch sử link để kiểm tra trước khi tạo lại.' : '';
+      throw new Error('Apps Script chưa phản hồi khi ' + (operations[action] || 'đọc dữ liệu') + ' sau ' + seconds + ' giây.' + detail);
+    }
+    throw error;
+  }
+}
+function photoTile(photo, callback) {
+  const tile = document.createElement(callback ? 'button' : 'div');
+  tile.className = 'photo';
+  if (callback) {
+    tile.type = 'button';
+    tile.setAttribute('aria-label', photo.name);
+    tile.onclick = () => callback(tile);
+  }
+  if (Number.isInteger(photo.index)) {
+    tile.classList.add('sample');
+    tile.style.setProperty('--pos', photo.index * 25 + '%');
+  } else {
+    const img = document.createElement('img');
+    img.src = photo.url;
+    img.alt = photo.name;
+    img.loading = 'lazy';
+    tile.append(img);
+  }
+  const text = document.createElement('span');
+  text.textContent = Number.isInteger(photo.index) ? '#' + photo.id : photo.name;
+  tile.append(text);
+  return tile;
+}
+function displayAlbum(value) {
+  album = value;
+  el('folderName').textContent = value?.name || 'Chưa tải thư mục';
+  el('fileCount').textContent = value ? value.count + ' ảnh' : '—';
+  el('size').textContent = value ? new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2}).format(value.bytes / 1e6) + ' MB' : '—';
+  el('modified').textContent = value?.modified ? vietnamTime.format(new Date(value.modified)) : '—';
+  el('loadedAt').textContent = value?.loadedAt ? vietnamTime.format(new Date(value.loadedAt)) : '—';
+  el('albumStatus').textContent = value?.shared ? '✓ Quyền chia sẻ · Bất kỳ ai có đường liên kết' : value ? 'Thư mục chưa mở quyền xem qua đường liên kết' : 'Dán đường liên kết từ Google Drive để tải danh sách ảnh.';
+  const available = value?.photos ?? [];
+  const filter = el('previewKind');
+  filter.options[1].textContent = 'JPG (' + (value?.jpgCount ?? available.filter(photo => photo.kind !== 'raw').length) + ')';
+  filter.options[2].textContent = 'RAW (' + (value?.rawCount ?? available.filter(photo => photo.kind === 'raw').length) + ')';
+  const photos = filter.value === 'all' ? available : available.filter(photo => (photo.kind || 'jpg') === filter.value);
+  const partial = Boolean(value?.id && available.length < value.count);
+  el('previewPanel').hidden = !available.length && !partial;
+  el('drivePreviewTools').hidden = !partial;
+  el('drivePreview').hidden = true;
+  el('drivePreview').replaceChildren();
+  el('showDrivePreview').setAttribute('aria-expanded','false');
+  el('showDrivePreview').textContent = 'Xem toàn bộ thư mục trong Studio';
+  if (partial) el('previewDriveLink').href = 'https://drive.google.com/drive/folders/' + encodeURIComponent(value.id);
+  const previewTotal = value?.count ?? photos.length;
+  el('previewCount').textContent = photos.length + '/' + previewTotal +
+    (partial ? ' ảnh · Apps Script chỉ gửi ' + photos.length + ' ảnh' : ' ảnh');
+  const tiles = document.createDocumentFragment();
+  const entries = photos.map(photo => ({
+    name:photo.name,
+    large:photo.url?.replace(/([?&]sz=)w\d+/, '$1w4096'),
+    thumb:photo.url,
+    download:photo.url ? 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(photo.id) +
+      (photo.resourceKey ? '&resourcekey=' + encodeURIComponent(photo.resourceKey) : '') : ''
+  }));
+  photos.forEach((photo,index) => {
+    tiles.append(photoTile(photo, photo.url ? () => openPreview(entries,index) : undefined));
+  });
+  el('preview').replaceChildren(tiles);
+  el('nameFromFolder').disabled = !value;
+}
+function updateConnection() {
+  el('mode').textContent = checked?.version ? '● Đã kết nối' : checked ? '● Apps Script bản cũ' : config.url ? '● Chờ kiểm tra' : '● Chưa kết nối';
+  el('webStatus').textContent = checked ? '✓ Web App' : 'Web App';
+  el('webAddress').textContent = config.url || 'Chưa cấu hình URL Apps Script';
+  el('sheetName').textContent = checked?.sheetName || 'Kết quả khách chọn ảnh';
+  el('sheetOpen').hidden = !checked?.sheetUrl;
+  if (checked?.sheetUrl) el('sheetOpen').href = checked.sheetUrl;
+}
+function clientName() {
+  const name = el('client').value.trim();
+  return el('strip').checked ? name.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g,'d').replace(/Đ/g,'D') : name;
+}
+function updateTitle() {
+  el('caption').textContent = clientName().toLocaleUpperCase('vi-VN') || '—';
+  el('generated').hidden = true;
+}
+function folderId() {
+  let url;
+  try { url = new URL(el('drive').value.trim()); } catch {}
+  const id = url?.hostname === 'drive.google.com' && url.pathname.match(/\/folders\/([\w-]+)(?:\/|$)/)?.[1];
+  if (!id) throw new Error('Nhập link thư mục hợp lệ từ Google Drive.');
+  return id;
+}
+async function loadFolder() {
+  const id = folderId();
+  const version = ++loadVersion;
+  const progress = 'Đang tải danh sách ảnh từ Drive…';
+  announce(progress);
+  let result;
+  try { result = await api('folder', {id, fullPreview:true}); }
+  finally {
+    if (version === loadVersion && el('notice').textContent === progress) announce('');
+  }
+  if (version !== loadVersion) return;
+  el('previewKind').value = 'all';
+  displayAlbum({...result.album, id, loadedAt:new Date().toISOString()});
+  if (!el('client').value) el('client').value = result.album.name.slice(0,100);
+  updateTitle();
+}
+async function copy(value, field) {
+  try { await navigator.clipboard.writeText(value); announce('Đã sao chép.'); }
+  catch {
+    if (field) { field.focus(); field.select(); }
+    else window.prompt('Sao chép nội dung bên dưới', value);
+    announce('Hãy sao chép nội dung đã chọn.');
+  }
+}
+function selectTab(tab) {
+  for (const button of el('nav').querySelectorAll('button[data-tab]')) {
+    const active = button.dataset.tab === tab;
+    const panel = el(button.dataset.tab);
+    if (panel) panel.hidden = !active;
+    button.setAttribute('aria-pressed', String(active));
+  }
+  announce('');
+  if (tab === 'results') perform(el('refresh'), loadRecords);
+  if (tab === 'history') perform(el('refreshHistory'), loadHistory);
+}
+function confirmDeletion(message) {
+  const dialog = el('deleteConfirm');
+  el('deleteMessage').textContent = message;
+  dialog.returnValue = 'cancel';
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), {once:true});
+    dialog.showModal();
+  });
+}
+let historyRevision = 0;
+function historyKey() {
+  return config.url ? 'studio-link-history:' + config.url : 'studio-demo-links';
+}
+let resultAlbum = null;
+async function albumKeyFromLink(url) {
+  const token = new URL(url).searchParams.get('album');
+  if (!token) return null;
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
+  const hash = Array.from(bytes.slice(0,16),byte => byte.toString(16).padStart(2,'0')).join('');
+  return hash.replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
+}
+function matchesResultAlbum(record, selected) {
+  if (!selected) return true;
+  if (!selected.key) return record.albumUrl === selected.url;
+  return (record.albumKey || record.id) === selected.key &&
+    (!selected.folderId || record.folderId === selected.folderId);
+}
+async function filterAlbumResults(link, open = true) {
+  const key = await albumKeyFromLink(link.url);
+  if (!key && link.folderId) throw new Error('Link này không có mã album để lọc kết quả.');
+  resultAlbum = {...link,key};
+  el('supplementNotification').hidden = true;
+  el('resultSearch').value = '';
+  if (open) selectTab('results');
+  renderRecords();
+}
+function showGenerated(link) {
+  el('link').value = link.url;
+  el('openLink').href = link.url;
+  el('generatedResults').onclick = () => perform(el('generatedResults'), () => filterAlbumResults(link));
+  el('linkDetails').textContent = link.name + ' · ' + (link.limit ? 'Tối đa ' + link.limit + ' ảnh' : 'Không giới hạn') + (link.folderId ? '' : ' · Link mẫu');
+  if (link.folderId && config.url && !usesConnectedDeployment(link.url,config.url)) {
+    el('linkDetails').textContent += ' · Link này dùng bản /exec khác với kết nối Studio';
+  }
+  el('generated').hidden = false;
+}
+let historyPolling = false;
+async function loadHistory(background = false) {
+  const key = historyKey();
+  const revision = ++historyRevision;
+  if (!background) renderHistory(read(key, []));
+  if (!config.url) return;
+  try {
+    const data = await api('history');
+    if (key !== historyKey() || revision !== historyRevision) return;
+    const links = data.links.slice().sort((a,b) => b.time.localeCompare(a.time));
+    const changed = JSON.stringify(read(key,[])) !== JSON.stringify(links);
+    save(key,links);
+    if (changed || !background) renderHistory(links);
+  } catch (error) {
+    if (key === historyKey() && revision === historyRevision) el('historyNote').textContent = 'Chưa đồng bộ được Google Sheets. ' + error.message;
+  }
+}
+function openRename(link) {
+  const dialog = el('renameAlbum');
+  const field = el('renameValue');
+  const button = el('saveRename');
+  const status = el('renameStatus');
+  const key = historyKey();
+  field.value = link.name;
+  status.textContent = '';
+  field.oninput = () => { status.textContent = ''; };
+  el('cancelRename').onclick = () => dialog.close();
+  el('renameForm').onsubmit = async event => {
+    event.preventDefault();
+    const name = field.value.trim();
+    if (!name) {
+      status.textContent = 'Nhập tên album.';
+      return;
+    }
+    if (button.disabled) return;
+    button.disabled = true;
+    el('cancelRename').disabled = true;
+    try {
+      ++historyRevision;
+      const savedName = config.url ? (await api('renameHistory', {url:link.url,name})).name : name;
+      ++historyRevision;
+      const links = read(key, []).map(item => item.url === link.url ? {...item,name:savedName} : item);
+      save(key,links);
+      if (key === historyKey()) renderHistory(links);
+      if (el('link').value === link.url && !el('generated').hidden) showGenerated({...link,name:savedName});
+      dialog.close();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+      el('cancelRename').disabled = false;
+    }
+  };
+  dialog.oncancel = event => { if (button.disabled) event.preventDefault(); };
+  dialog.showModal();
+  field.select();
+}
+function usesConnectedDeployment(url, endpoint) {
+  const guest = new URL(url);
+  const admin = new URL(endpoint);
+  return guest.origin === admin.origin && guest.pathname === admin.pathname;
+}
+function prepareAlbumForm(link) {
+  selectTab('create');
+  ++loadVersion;
+  el('client').value = link.name;
+  el('limit').value = link.limit;
+  el('strip').checked = false;
+  el('drive').value = link.folderId ? 'https://drive.google.com/drive/folders/' + link.folderId : '';
+  displayAlbum(null);
+  updateTitle();
+}
+async function removeHistoryEntry(link, revoke) {
+  const key = historyKey();
+  ++historyRevision;
+  if (config.url) await api(revoke ? 'revokeGuestLink' : 'deleteHistory',{url:link.url});
+  ++historyRevision;
+  const remaining = read(key,[]).filter(item => item.url !== link.url);
+  save(key,remaining);
+  if (key !== historyKey()) return;
+  if (el('link').value === link.url) el('generated').hidden = true;
+  renderHistory(remaining);
+}
+function renderHistory(links) {
+  el('historyNote').textContent = links.length ? '' : 'Chưa có link được tạo.';
+  el('historyLinks').replaceChildren(...links.map(link => {
+    const row = document.createElement('article');
+    row.className = 'record';
+    const title = document.createElement('h3');
+    title.textContent = link.name;
+    const info = document.createElement('p');
+    info.className = 'sub';
+    info.textContent = new Date(link.time).toLocaleString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'}) +
+      ' · ' + (link.limit ? 'Tối đa ' + link.limit + ' ảnh' : 'Chọn tự do');
+    const activity = document.createElement('p');
+    activity.className = 'sub';
+    if (Number.isInteger(link.total) && Number.isInteger(link.supplementCount)) {
+      activity.textContent = 'Khách đã chọn ' + link.total + ' ảnh · Bổ sung ' + link.supplementCount + ' ảnh';
+    } else if (!link.folderId) {
+      const total = new Set(read('studio-demo-results',[]).filter(record => record.albumUrl === link.url).flatMap(record => record.files)).size;
+      activity.textContent = 'Khách đã chọn ' + total + ' ảnh · Bổ sung 0 ảnh';
+    } else {
+      activity.textContent = 'Chưa đồng bộ số ảnh từ Apps Script.';
+    }
+    const actions = document.createElement('div');
+    actions.className = 'result-actions';
+    const open = document.createElement('a');
+    open.href = link.url;
+    open.className = 'button';
+    open.target = '_blank';
+    open.rel = 'noopener';
+    open.textContent = 'Mở album';
+    const copyButton = document.createElement('button');
+    copyButton.className = 'primary';
+    copyButton.textContent = 'Sao chép link';
+    copyButton.onclick = () => copy(link.url);
+    const restore = document.createElement('button');
+    restore.textContent = 'Mở trong Studio';
+    restore.onclick = () => perform(restore, async () => {
+      prepareAlbumForm(link);
+      await filterAlbumResults(link,false);
+      showGenerated(link);
+      if (link.folderId) {
+        try { await loadFolder(); }
+        finally { showGenerated(link); }
+      }
+    });
+    const detach = document.createElement('button');
+    detach.type = 'button';
+    detach.className = 'remove-record';
+    detach.textContent = 'Xóa link khách';
+    detach.onclick = async () => {
+      const sameDeployment = config.url && usesConnectedDeployment(link.url,config.url);
+      const message = sameDeployment
+        ? 'Xóa link khách của “' + link.name + '”? Khách sẽ mất quyền truy cập qua link này. Ảnh gốc và kết quả vẫn được giữ.'
+        : 'Gỡ link khách của “' + link.name + '” khỏi lịch sử? URL cũ ở bản triển khai khác vẫn có thể hoạt động. Ảnh gốc và kết quả vẫn được giữ.';
+      if (!await confirmDeletion(message)) return;
+      perform(detach,async () => {
+        await removeHistoryEntry(link,Boolean(sameDeployment));
+        announce(sameDeployment ? 'Đã vô hiệu hóa link khách. Ảnh gốc và kết quả vẫn được giữ.' : 'Đã gỡ link khỏi lịch sử.');
+      });
+    };
+    const rename = document.createElement('button');
+    rename.type = 'button';
+    rename.textContent = 'Đổi tên';
+    rename.onclick = () => openRename(link);
+    const results = document.createElement('button');
+    results.type = 'button';
+    results.textContent = 'Xem kết quả album này';
+    results.onclick = () => perform(results, () => filterAlbumResults(link));
+    actions.append(restore, open, results, copyButton, rename);
+    if (link.folderId && config.url && usesConnectedDeployment(link.url,config.url)) {
+      const lock = document.createElement('button');
+      lock.type = 'button';
+      lock.textContent = link.locked ? 'Mở lại link' : 'Khóa link';
+      lock.onclick = () => perform(lock,async () => {
+        if (!usesConnectedDeployment(link.url,config.url)) {
+          throw new Error('Link khách dùng URL /exec khác URL Studio đang kết nối. Cập nhật Code.gs trên bản triển khai của link khách, rồi kết nối đúng URL đó để khóa.');
+        }
+        const key = historyKey();
+        const connection = await api('ping');
+        if (key !== historyKey()) throw new Error('Kết nối Studio vừa thay đổi. Hãy thử lại.');
+        if (connection.version !== '2026.12.01-raw-jpg-filter') {
+          throw new Error('URL /exec của link khách chưa chạy bản 2026.12.01-raw-jpg-filter.');
+        }
+        ++historyRevision;
+        const data = await api('setLinkLock',{url:link.url,locked:!link.locked});
+        ++historyRevision;
+        const links = read(key,[]).map(item => item.url === link.url ? {...item,locked:data.locked} : item);
+        save(key,links);
+        if (key === historyKey()) renderHistory(links);
+        announce(data.locked ? 'Đã khóa link khách.' : 'Đã mở lại link khách.');
+      });
+      actions.append(lock);
+      info.textContent += link.locked ? ' · Đã khóa link' : ' · Link đang mở';
+    }
+    actions.append(detach);
+    row.append(title, info, activity, actions);
+    return row;
+  }));
+}
+function photoCode(name) {
+  const stem = name.replace(/\.[^.]+$/, '');
+  return stem.match(/(\d+)$/)?.[1] || stem;
+}
+function showResultFiles(files, message, fallback) {
+  el('resultFileFallback').hidden = !fallback;
+  if (fallback) {
+    el('resultPickLocal').onclick = () => chooseLocalFiles(fallback);
+    el('resultOpenDrive').hidden = !fallback.folderId;
+    if (fallback.folderId) el('resultOpenDrive').href = 'https://drive.google.com/drive/folders/' + encodeURIComponent(fallback.folderId);
+  }
+  el('resultFilesNote').textContent = message;
+  el('resultFileLinks').replaceChildren(...files.map(file => {
+    const anchor = document.createElement('a');
+    anchor.className = 'button';
+    anchor.textContent = file.name;
+    if (file.local) {
+      anchor.href = '#';
+      anchor.onclick = event => {
+        event.preventDefault();
+        const url = URL.createObjectURL(file.local);
+        const download = document.createElement('a');
+        download.href = url;
+        download.download = file.local.name;
+        download.click();
+        setTimeout(() => URL.revokeObjectURL(url),30000);
+      };
+    } else {
+      anchor.href = file.url;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener';
+    }
+    return anchor;
+  }));
+  if (!el('resultFiles').open) el('resultFiles').showModal();
+}
+function chooseLocalFiles(record) {
+  const input = el('localFolder');
+  input.value = '';
+  input.onchange = () => {
+    const wanted = new Set((record.allFiles || record.files).map(name => name.toLowerCase()));
+    const files = Array.from(input.files).filter(file => wanted.has(file.name.toLowerCase()));
+    const found = new Set(files.map(file => file.name.toLowerCase()));
+    showResultFiles(files.map(file => ({name:file.webkitRelativePath || file.name,local:file})),
+      'Khớp ' + found.size + '/' + wanted.size + ' tên tệp trong thư mục. Bấm tên tệp để tải bản sao.');
+  };
+  input.click();
+}
+const vietnamTime = new Intl.DateTimeFormat('vi-VN', {
+  timeZone:'Asia/Ho_Chi_Minh', hourCycle:'h23',
+  hour:'2-digit', minute:'2-digit', second:'2-digit',
+  day:'2-digit', month:'2-digit', year:'numeric'
+});
+function resultGroups(record) {
+  const files = Array.from(new Set(record.files));
+  const count = Number.isInteger(record.firstCount)
+    ? record.firstCount
+    : record.supplements && Array.isArray(record.newFiles)
+      ? record.files.length - record.newFiles.length
+      : record.files.length;
+  const first = Array.from(new Set(record.files.slice(0,count)));
+  const firstNames = new Set(first);
+  const extra = files.filter(file => !firstNames.has(file));
+  return {all:files,first,extra};
+}
+function resultScopeOptions(record, groups) {
+  const options = [['all','Tất cả'],['first','Gửi trước'],['extra','Tất cả bổ sung']];
+  const extraNames = new Set(groups.extra);
+  const assigned = new Set();
+  const batches = (record.batches || []).slice().sort((a,b) => a.number - b.number);
+  for (const batch of batches) {
+    const scope = 'batch-' + batch.number;
+    groups[scope] = batch.files.filter(name => extraNames.has(name) && !assigned.has(name));
+    for (const name of groups[scope]) assigned.add(name);
+    if (groups[scope].length) options.push([scope,'Bổ sung lần ' + batch.number]);
+  }
+  groups.unassigned = groups.extra.filter(name => !assigned.has(name));
+  if (groups.unassigned.length) {
+    const previousRounds = (record.supplements || 0) - batches.length;
+    const contiguousPrefix = previousRounds > 0 &&
+      batches.every((batch,index) => batch.number === previousRounds + index + 1);
+    const label = contiguousPrefix
+      ? (previousRounds === 1 ? 'Bổ sung lần 1' : 'Bổ sung lần 1–' + previousRounds + ' (gộp)')
+      : 'Bổ sung cũ (gộp)';
+    options.splice(3,0,['unassigned',label]);
+  }
+  return options;
+}
+function visibleResults(records) {
+  return records.filter(record => record.files.length)
+    .slice().sort((a,b) => Date.parse(b.time) - Date.parse(a.time));
+}
+const resultScopes = new Map();
+let recordsRequest;
+let resultSnapshot;
+let currentRecords = [];
+function renderSupplementHistory(record, groups, options) {
+  const list = document.createElement('div');
+  list.className = 'supplement-history';
+  const times = new Map((record.batches || []).map(batch => ['batch-' + batch.number,batch.time]));
+  for (const [key,label] of options.slice(3)) {
+    const files = groups[key];
+    const round = document.createElement('section');
+    round.className = 'supplement-round';
+    const heading = document.createElement('h4');
+    const time = times.get(key);
+    heading.textContent = label + ' · ' + files.length + ' ảnh' + (time ? ' · ' + vietnamTime.format(new Date(time)) : '');
+    const names = document.createElement('p');
+    names.className = 'record-codes';
+    names.textContent = files.join(', ');
+    const actions = document.createElement('div');
+    actions.className = 'result-actions';
+    for (const [label,value] of [
+      ['Copy mã Lightroom',Array.from(new Set(files.map(photoCode))).join(', ')],
+      ['Copy tên tệp',files.join(', ')]
+    ]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.onclick = () => copy(value);
+      actions.append(button);
+    }
+    round.append(heading,names,actions);
+    list.append(round);
+  }
+  if (record.supplements > (record.batches || []).length) {
+    const note = document.createElement('p');
+    note.className = 'sub';
+    note.textContent = 'Ảnh bổ sung cũ vẫn có trong nhóm gộp. Bản ghi cũ thiếu danh sách riêng của từng lần.';
+    list.append(note);
+  }
+  return list;
+}
+let resultEndpoint;
+function renderRecords() {
+  const query = el('resultSearch').value.trim().toLocaleLowerCase('vi');
+  el('resultAlbumFilter').hidden = !resultAlbum;
+  el('resultAlbumLabel').textContent = resultAlbum ? 'Kết quả của “' + resultAlbum.name + '”' +
+    (resultAlbum.key ? ' · ' + resultAlbum.key.slice(0,8) : '') : '';
+  const matches = currentRecords.filter(record =>
+    matchesResultAlbum(record,resultAlbum) && [record.name, ...record.files, ...record.files.map(photoCode)].some(value => value.toLocaleLowerCase('vi').includes(query))
+  );
+  el('resultsNote').textContent = matches.length ? '' : query ? 'Không có lượt gửi phù hợp.' : resultAlbum ? 'Album này chưa có lượt gửi ảnh.' : 'Chưa có lượt gửi ảnh.';
+  el('records').replaceChildren(...matches.map(record => {
+    const row = document.createElement('article');
+    row.className = 'record';
+    const groups = resultGroups(record);
+    const options = resultScopeOptions(record,groups);
+    const scopeKey = record.id || record;
+    const previousScope = resultScopes.get(scopeKey);
+    let scope = groups[previousScope]?.length ? previousScope : 'all';
+    const scopedRecord = () => ({...record,files:groups[scope],allFiles:groups[scope]});
+    const head = document.createElement('div');
+    head.className = 'record-head';
+    const identity = document.createElement('div');
+    const title = document.createElement('h3');
+    title.textContent = record.name;
+    const when = document.createElement('p');
+    when.className = 'sub';
+    when.textContent = 'Gửi lúc ' + vietnamTime.format(new Date(record.time)) + ' (giờ Việt Nam)';
+    if (record.supplements) when.textContent += ' · Bổ sung ' + record.supplements + ' lần';
+    identity.append(title, when);
+    if (record.id) {
+      const reference = document.createElement('p');
+      reference.className = 'sub';
+      reference.textContent = (record.albumKey ? 'Mã album ' : 'Mã lượt gửi ') + (record.albumKey || record.id);
+      identity.append(reference);
+    }
+    const badge = document.createElement('span');
+    badge.className = 'record-badge';
+    badge.textContent = '♥ ' + groups.all.length + ' ảnh';
+    head.append(identity, badge);
+    const codes = document.createElement('p');
+    codes.className = 'record-codes';
+    const filter = document.createElement('div');
+    filter.className = 'record-scopes';
+    filter.setAttribute('aria-label','Nhóm ảnh cần xem hoặc sao chép');
+    const scopeButtons = new Map();
+    const roundList = renderSupplementHistory(record,groups,options);
+    const updateScope = () => {
+      for (const [value,button] of scopeButtons) button.setAttribute('aria-pressed',String(scope === value));
+      roundList.hidden = scope !== 'extra';
+      codes.hidden = scope === 'extra';
+      codes.textContent = scope === 'all' || scope === 'first'
+        ? Array.from(new Set(groups[scope].map(photoCode))).join(', ')
+        : groups[scope].join(', ');
+    };
+    if (groups.extra.length) {
+      for (const [value,label] of options) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label + ' (' + groups[value].length + ')';
+        button.onclick = () => {
+          scope = value;
+          resultScopes.set(scopeKey,scope);
+          updateScope();
+        };
+        scopeButtons.set(value,button);
+        filter.append(button);
+      }
+    } else scope = 'all';
+    updateScope();
+    const actions = document.createElement('div');
+    actions.className = 'result-actions';
+    const copyCodes = document.createElement('button');
+    copyCodes.className = 'primary';
+    copyCodes.textContent = 'Copy mã lọc Lightroom';
+    copyCodes.onclick = () => copy(Array.from(new Set(groups[scope].map(photoCode))).join(', '));
+    const copyFiles = document.createElement('button');
+    copyFiles.textContent = 'Copy tên file gốc';
+    copyFiles.onclick = () => copy(groups[scope].join(', '));
+    const local = document.createElement('button');
+    local.textContent = 'Đối chiếu thư mục trên máy';
+    local.onclick = () => chooseLocalFiles(scopedRecord());
+    actions.append(copyCodes, copyFiles, local);
+    if (config.url && record.id) {
+      const download = document.createElement('button');
+      download.textContent = 'Tải ảnh khách đã chọn';
+      download.onclick = () => perform(download, async () => {
+        const selected = scopedRecord();
+        try {
+          const {files} = await api('selectedFiles',{id:record.id});
+          const wanted = new Set(selected.files.map(file => file.toLowerCase()));
+          const matching = files.filter(file => wanted.has(file.name.toLowerCase()));
+          showResultFiles(matching,matching.length ? 'Bấm tên tệp để tải bản gốc từ Drive.' : 'Không tìm thấy tệp trong thư mục Drive.', !matching.length && selected);
+        } catch (error) {
+          if (!/không được hỗ trợ/i.test(error.message)) throw error;
+          showResultFiles([], 'Phiên bản Apps Script đang chạy chưa trả link tải cho kết quả này. Dùng một trong hai tùy chọn bên dưới.',selected);
+        }
+      });
+      actions.append(download);
+    }
+    if (/^[\w-]{10,120}$/.test(record.folderId || '')) {
+      const drive = document.createElement('a');
+      drive.className = 'button';
+      drive.href = 'https://drive.google.com/drive/folders/' + record.folderId;
+      drive.target = '_blank';
+      drive.rel = 'noopener';
+      drive.textContent = 'Mở thư mục Drive';
+      actions.append(drive);
+    }
+    if (record.id) {
+      const remove = document.createElement('button');
+      remove.className = 'remove-record';
+      remove.textContent = 'Xóa kết quả';
+      remove.onclick = async () => {
+        if (!await confirmDeletion('Xóa kết quả chọn ảnh của “' + record.name + '”?')) return;
+        perform(remove,async () => {
+          if (config.url) await api('delete',{id:record.id});
+          else save('studio-demo-results',read('studio-demo-results',[]).filter(item => item.id !== record.id));
+          if (recordsRequest) await recordsRequest.catch(() => {});
+          await loadRecords();
+        });
+      };
+      actions.append(remove);
+    }
+    row.append(head, filter, codes, roundList, actions);
+    return row;
+  }));
+}
+function loadRecords() {
+  if (recordsRequest) return recordsRequest;
+  const endpoint = config.url;
+  const key = config.key;
+  recordsRequest = (async () => {
+    const data = endpoint ? await api('results') : {records:read('studio-demo-results', [])};
+    if (endpoint !== config.url || key !== config.key) return;
+    const sheetUrl = data.sheetUrl || checked?.sheetUrl;
+    el('resultsSheet').hidden = !sheetUrl;
+    if (sheetUrl) el('resultsSheet').href = sheetUrl;
+    const next = visibleResults(data.records);
+    const snapshot = JSON.stringify(next);
+    if (snapshot === resultSnapshot && endpoint === resultEndpoint) return;
+    const notification = el('supplementNotification');
+    if (resultSnapshot && endpoint === resultEndpoint) {
+      const previous = new Map(currentRecords.map(record => [record.id,record.supplements || 0]));
+      const messages = [];
+      for (const record of next) {
+        if (!matchesResultAlbum(record,resultAlbum)) continue;
+        for (const batch of record.batches || []) {
+          if (batch.number > (previous.get(record.id) || 0)) {
+            messages.push(record.name + ' · Bổ sung lần ' + batch.number + ' · ' + batch.files.join(', '));
+          }
+        }
+      }
+      if (messages.length) {
+        notification.textContent = messages.join(' | ');
+        notification.hidden = false;
+      }
+    } else {
+      notification.hidden = true;
+    }
+    resultEndpoint = endpoint;
+    currentRecords = next;
+    resultSnapshot = snapshot;
+    el('count').textContent = currentRecords.length ? ' · ' + currentRecords.length : '';
+    renderRecords();
+  })().finally(() => { recordsRequest = null; });
+  return recordsRequest;
+}
+function reset() {
+  ++loadVersion;
+  el('drive').value = '';
+  el('client').value = '';
+  el('limit').value = '0';
+  el('strip').checked = false;
+  displayAlbum(null);
+  updateTitle();
+  announce('');
+}
+{
+  reset();
+  updateConnection();
+  el('count').textContent = !config.url && read('studio-demo-results', []).length ? ' · ' + read('studio-demo-results', []).length : '';
+  el('nav').onclick = event => {
+    const button = event.target.closest('button[data-tab]');
+    if (button) selectTab(button.dataset.tab);
+  };
+  el('settings').onclick = () => {
+    const endpoint = config.url || embeddedDeployment || '';
+    el('endpoint').value = endpoint;
+    el('key').value = endpoint === config.url ? config.key || '' : '';
+    el('endpoint').setCustomValidity('');
+    el('config').showModal();
+  };
+  el('closeConfig').onclick = () => el('config').close();
+  el('configForm').onsubmit = async event => {
+    event.preventDefault();
+    const button = el('connect');
+    if (button.disabled) return;
+    const url = el('endpoint').value.trim();
+    const key = el('key').value.trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) {
+      el('endpoint').setCustomValidity('Nhập URL Web App kết thúc bằng /exec.');
+      el('endpoint').reportValidity();
+      return;
+    }
+    if (!key) {
+      el('key').setCustomValidity('Nhập ADMIN_KEY của Apps Script.');
+      el('key').reportValidity();
+      return;
+    }
+    const errorNote = el('configError');
+    const dialog = el('config');
+    errorNote.hidden = true;
+    button.disabled = true;
+    try {
+      const candidate = {url, key};
+      const connection = await api('ping', {}, candidate);
+      if (!dialog.open) return;
+      save(configKey, candidate);
+      config = candidate;
+      checked = connection;
+      dialog.close();
+      reset();
+      updateConnection();
+      announce('Đã kết nối với Apps Script.');
+    } catch (error) {
+      errorNote.textContent = error.message || 'Chưa kết nối được với Apps Script.';
+      errorNote.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
+  };
+  for (const id of ['endpoint', 'key']) {
+    el(id).oninput = () => {
+      el(id).setCustomValidity('');
+      el('configError').hidden = true;
+    };
+  }
+  if (!config.url) el('settings').click();
+  else perform(el('check'), async () => {
+    checked = await api('ping');
+    updateConnection();
+  });
+  el('check').onclick = () => perform(el('check'), async () => {
+    checked = await api('ping');
+    updateConnection();
+    announce('Đã kết nối với Apps Script ' + (checked.version || '') + '.');
+  });
+  el('drive').oninput = () => {
+    ++loadVersion;
+    if (album?.id) displayAlbum(null);
+    el('generated').hidden = true;
+  };
+  el('paste').onclick = () => perform(el('paste'), async () => {
+    try { el('drive').value = (await navigator.clipboard.readText()).trim(); }
+    catch { el('drive').focus(); throw new Error('Dán link trực tiếp vào ô Google Drive.'); }
+    el('drive').oninput();
+    if (el('drive').value) await loadFolder();
+  });
+  el('load').onclick = () => perform(el('load'),loadFolder);
+  el('reset').onclick = reset;
+  el('nameFromFolder').onclick = () => { el('client').value = album.name.slice(0,100); updateTitle(); };
+  for (const id of ['client','strip','limit']) el(id).oninput = updateTitle;
+  document.querySelectorAll('[data-char]').forEach(button => {
+    button.onclick = () => {
+      const input = el('client');
+      const char = button.dataset.char;
+      if (input.value.length < input.maxLength) input.setRangeText(char, input.selectionStart, input.selectionEnd, 'end');
+      input.focus();
+      updateTitle();
+    };
+  });
+  el('generate').onsubmit = event => {
+    event.preventDefault();
+    perform(event.submitter, async () => {
+      const name = clientName();
+      const limit = Number(el('limit').value);
+      if (!name) throw new Error('Nhập tên khách hàng.');
+      const savedFolderId = folderId();
+      if (album?.id !== savedFolderId) await loadFolder();
+      if (album?.id !== savedFolderId || !album.shared || !album.count) throw new Error('Kiểm tra thư mục, quyền chia sẻ và số lượng ảnh.');
+      const url = (await api('create', {id:savedFolderId,name,limit,endpoint:config.url})).url;
+      const entry = {name,limit,url,folderId:savedFolderId,time:new Date().toISOString(),total:0,supplementCount:0};
+      const key = historyKey();
+      ++historyRevision;
+      const links = [entry,...read(key, []).filter(item => item.url !== url)];
+      save(key,links);
+      renderHistory(links);
+      showGenerated(entry);
+      await filterAlbumResults(entry,false);
+      await copy(url, el('link'));
+      el('generated').scrollIntoView({block:'nearest',behavior:'smooth'});
+    });
+  };
+  el('copyLink').onclick = () => copy(el('link').value, el('link'));
+  el('refresh').onclick = () => perform(el('refresh'),loadRecords);
+  el('refreshHistory').onclick = () => perform(el('refreshHistory'),loadHistory);
+  el('resultSearch').oninput = renderRecords;
+  el('previewKind').onchange = () => { if (album) displayAlbum(album); };
+  el('clearResultAlbum').onclick = () => {
+    resultAlbum = null;
+    el('supplementNotification').hidden = true;
+    renderRecords();
+  };
+  el('closeResultFiles').onclick = () => el('resultFiles').close();
+  el('showDrivePreview').onclick = () => {
+    if (!album?.id) return;
+    const container = el('drivePreview');
+    const visible = container.hidden;
+    container.hidden = !visible;
+    el('showDrivePreview').setAttribute('aria-expanded',String(visible));
+    el('showDrivePreview').textContent = visible ? 'Ẩn thư mục Drive' : 'Xem toàn bộ thư mục trong Studio';
+    if (!visible || container.firstChild) return;
+    const frame = document.createElement('iframe');
+    frame.title = 'Toàn bộ ảnh từ Google Drive';
+    frame.src = 'https://drive.google.com/embeddedfolderview?id=' + encodeURIComponent(album.id) + '#grid';
+    container.append(frame);
+  };
+
+  setInterval(() => {
+    if (config.url && !document.hidden && !el('history').hidden &&
+        !historyPolling && !el('refreshHistory').disabled && !el('renameAlbum').open && !el('deleteConfirm').open) {
+      historyPolling = true;
+      loadHistory(true).finally(() => { historyPolling = false; });
+    }
+    if (config.url && !document.hidden && !el('results').hidden) {
+      loadRecords().catch(error => {
+        el('resultsNote').textContent = 'Chưa đồng bộ: ' + error.message;
+        resultSnapshot = undefined;
+      });
+    }
+  },10000);
+}
+window.addEventListener('storage', event => {
+  if (event.key === historyKey() && !el('history').hidden) renderHistory(read(historyKey(), []));
+});
+
+</script></body></html>
