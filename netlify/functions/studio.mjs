@@ -18,7 +18,7 @@ const roles = new Set(['reader', 'commenter', 'writer', 'owner']);
 const canSharePublicly = item => item.permissions?.some(permission => permission.type === 'anyone' && roles.has(permission.role));
 
 function services() {
-  let app = getApps()[0];
+  let app = getApps().find(item => item.name === '[DEFAULT]');
   if (!app) {
     const credential = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!credential) {
@@ -31,6 +31,43 @@ function services() {
     }
   }
   return {auth:getAuth(app), db:getFirestore(app)};
+}
+
+function appsScriptBackend() {
+  const {STUDIO_APPS_SCRIPT_URL:url, STUDIO_APPS_SCRIPT_KEY:key} = process.env;
+  if (!url && !key) return null;
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url || '') || !key || key.length < 24) {
+    throw new RequestError(503,'Kiểm tra URL /exec và khóa Studio trong cấu hình máy chủ.');
+  }
+  return {url,key};
+}
+
+async function appsScriptRequest(backend, operation, {owner,id,data} = {}) {
+  let result;
+  try {
+    const response = await fetch(backend.url,{
+      method:'POST',
+      body:JSON.stringify({action:'studioOnline',key:backend.key,operation,owner,id,data}),
+      signal:AbortSignal.timeout(20000)
+    });
+    if (!response.ok) throw new Error('Apps Script HTTP error');
+    result = await response.json();
+  } catch {
+    throw new RequestError(502,'Studio chưa kết nối được với Apps Script. Vui lòng thử lại.');
+  }
+  if (result?.ok !== true) {
+    const status = [400,401,404,409,413].includes(result?.status) ? result.status : null;
+    if (status) throw new RequestError(status,result.error);
+    throw new RequestError(502,'Kiểm tra phiên bản Apps Script và khóa kết nối trên máy chủ.');
+  }
+  return result.value;
+}
+
+function appsScriptAuth() {
+  const name = 'studio-apps-script-auth';
+  const app = getApps().find(item => item.name === name) ||
+    initializeApp({projectId:'chonanhtudrive'},name);
+  return getAuth(app);
 }
 
 async function getOwner(request, auth) {
@@ -112,12 +149,14 @@ export default async function handler(request) {
     const url = new URL(request.url);
     const parts = url.pathname.replace(/^\/(?:api|\.netlify\/functions\/studio)\/?/,'').split('/').filter(Boolean);
     const [resource,id,action] = parts;
-    const {auth,db} = services();
-    const albums = db.collection('studioAlbums');
+    const backend = appsScriptBackend();
+    const {auth,db} = backend ? {auth:appsScriptAuth()} : services();
+    const albums = db?.collection('studioAlbums');
 
     if (resource === 'guest' && albumToken.test(id || '')) {
-      const ref = albums.doc(id);
+      const ref = albums?.doc(id);
       if (request.method === 'GET' && (!action || action === 'status')) {
+        if (backend) return respond(await appsScriptRequest(backend,action || 'guest',{id}));
         const snapshot = await ref.get();
         if (!snapshot.exists || snapshot.data().locked) throw new RequestError(404,'Link album hiện không khả dụng.');
         if (action === 'status') return respond({open:true});
@@ -126,6 +165,7 @@ export default async function handler(request) {
       }
       if (request.method === 'POST' && action === 'selection') {
         const {ids} = await request.json();
+        if (backend) return respond(await appsScriptRequest(backend,'selection',{id,data:{ids}}));
         const result = await db.runTransaction(async tx => {
           const snapshot = await tx.get(ref);
           if (!snapshot.exists || snapshot.data().locked) throw new RequestError(404,'Link album hiện không khả dụng.');
@@ -147,6 +187,7 @@ export default async function handler(request) {
       return respond(await readFolder(folderId,driveToken));
     }
     if (resource === 'albums' && !id && request.method === 'GET') {
+      if (backend) return respond(await appsScriptRequest(backend,'list',{owner}));
       const snapshot = await albums.where('owner','==',owner).select('name','folderId','locked','limit','selected','rounds','createdAt').get();
       return respond({albums:snapshot.docs.map(doc => {
         const {selected,rounds,...album} = doc.data();
@@ -165,6 +206,9 @@ export default async function handler(request) {
         throw new RequestError(413,'Thư mục này quá lớn cho một album. Hãy chia thư mục thành các album nhỏ hơn.');
       }
       const key = randomBytes(24).toString('hex');
+      if (backend) {
+        return respond(await appsScriptRequest(backend,'create',{owner,id:key,data:{name:name.trim(),folderId,photos:folder.photos,limit}}),201);
+      }
       await albums.doc(key).create({
         owner,name:name.trim(),folderId,photos:folder.photos,limit,locked:false,
         selected:[],rounds:[],createdAt:new Date().toISOString()
@@ -172,8 +216,9 @@ export default async function handler(request) {
       return respond({id:key},201);
     }
     if (resource === 'albums' && albumToken.test(id || '')) {
-      const ref = albums.doc(id);
+      const ref = albums?.doc(id);
       if (request.method === 'GET') {
+        if (backend) return respond(await appsScriptRequest(backend,'detail',{owner,id}));
         const snapshot = await ref.get();
         if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Không tìm thấy album.');
         return respond(snapshot.data());
@@ -181,6 +226,7 @@ export default async function handler(request) {
       if (request.method === 'PATCH') {
         const {locked} = await request.json();
         if (typeof locked !== 'boolean') throw new RequestError(400,'Trạng thái khóa không hợp lệ.');
+        if (backend) return respond(await appsScriptRequest(backend,'lock',{owner,id,data:{locked}}));
         await db.runTransaction(async tx => {
           const snapshot = await tx.get(ref);
           if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Không tìm thấy album.');
