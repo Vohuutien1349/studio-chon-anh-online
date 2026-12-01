@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><title>Studio Chọn Ảnh Online</title><link rel="stylesheet" href="style.css?v=studio-layout">
 <style>
 .owner-account{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
@@ -8,12 +8,56 @@
 .online-grid section{min-width:0}.online-grid .photo{border-radius:8px}
 .photo-actions{display:flex;gap:5px;margin-top:4px}.photo-actions>*{flex:1;min-width:0;padding:5px 7px}
 .photo-actions button[aria-pressed=true]{background:#ed6080;color:#220b13}
-#guestBar{position:sticky;bottom:0;background:var(--page);padding:10px 0;z-index:2}
-#guestSearch{margin:10px 0}#send{margin-left:auto}
+/* Reserve the lower corner for the fixed hosting badge and the device safe area. */
+.guest-page main {
+  --guest-bottom-clearance:calc(72px + env(safe-area-inset-bottom, 0px));
+  padding-bottom:var(--guest-bottom-clearance);
+}
+#guestBar {
+  position:sticky;
+  bottom:var(--guest-bottom-clearance, 72px);
+  z-index:3;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:10px;
+  padding:10px 12px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:0 4px 20px #0007;
+}
+#selectionCount { flex:1 1 180px; min-width:0; }
+#send { min-height:44px; white-space:normal; }
+.guest-head > div { min-width:0; overflow-wrap:anywhere; }
+.guest-tools { min-width:0; }
+#guestSearch { flex:1; min-width:0; margin:0; }
+#fitPhotos,#favorites,.photo-actions > * { min-height:44px; }
+.guest-page .photo-frame { scrollbar-gutter:auto; }
+.guest-page .viewer-controls { bottom:calc(12px + env(safe-area-inset-bottom, 0px)); }
+.guest-page .viewer-top { top:calc(10px + env(safe-area-inset-top, 0px)); }
 #guestGrid.fit img{object-fit:contain}
 .online-round{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}
 .online-round h4{margin:0;color:var(--gold)}#resultAlbumLabel{color:var(--gold)}
-@media(max-width:610px){header{align-items:flex-start}.owner-account .sub{overflow-wrap:anywhere}#guestGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:641px) and (max-width:1024px) {
+  #guestGrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:640px) {
+  header { flex-wrap:wrap; align-items:flex-start; }
+  .owner-account { justify-content:flex-start; }
+  .owner-account .sub,.connection span { overflow-wrap:anywhere; }
+  #create .fields { grid-template-columns:1fr; }
+  #create input,#guestSearch,#guestFrameSize { font-size:16px; min-height:44px; }
+  .result-actions > * { white-space:normal; max-width:100%; }
+  #guestGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .guest-page .guest-head { align-items:flex-start; }
+  #guestBar { flex-direction:column; align-items:stretch; gap:6px; padding:8px 10px; }
+  #selectionCount { flex:auto; text-align:center; font-size:.84rem; }
+  #send { width:100%; margin:0; }
+  #guestGrid .photo-actions { gap:4px; }
+  #guestGrid .photo-actions > * { padding:5px 3px; white-space:normal; }
+}
 .studio-login {
   display:grid;
   grid-template-columns:1fr 1fr;
