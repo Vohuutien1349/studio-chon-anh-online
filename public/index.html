@@ -3,7 +3,7 @@
 <meta name="referrer" content="no-referrer"><title>Studio Chọn Ảnh Online</title><link rel="stylesheet" href="style.css?v=studio-layout">
 <style>
 .owner-account{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-#access h2{margin-bottom:10px}#share{margin-top:12px}#results .head,#previewPanel .head{flex-wrap:wrap}
+#share{margin-top:12px}#results .head,#previewPanel .head{flex-wrap:wrap}
 .online-grid{grid-template-columns:repeat(auto-fill,minmax(min(150px,42vw),1fr));gap:10px}
 .online-grid section{min-width:0}.online-grid .photo{border-radius:8px}
 .photo-actions{display:flex;gap:5px;margin-top:4px}.photo-actions>*{flex:1;min-width:0;padding:5px 7px}
@@ -14,12 +14,72 @@
 .online-round{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}
 .online-round h4{margin:0;color:var(--gold)}#resultAlbumLabel{color:var(--gold)}
 @media(max-width:610px){header{align-items:flex-start}.owner-account .sub{overflow-wrap:anywhere}#guestGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.studio-login {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  width:min(960px,100%);
+  min-height:470px;
+  margin:clamp(24px,6vh,72px) auto 20px;
+  overflow:hidden;
+  padding:0;
+  border-color:#4a402d;
+  background:#19191d;
+  box-shadow:0 24px 70px #0006;
+}
+.studio-login-image {
+  min-width:0;
+  background:#30241f url('studio-login.webp') left center / auto 100% no-repeat;
+  border-right:1px solid #4a402d;
+}
+.studio-login-content {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  padding:clamp(26px,5vw,66px);
+}
+.studio-login-content h2 {
+  display:block;
+  margin:0;
+  font-size:clamp(30px,4vw,46px);
+  letter-spacing:-.045em;
+  line-height:1.1;
+}
+.studio-login-content p { margin:14px 0 24px; color:#c5c1c9; line-height:1.55; }
+.studio-login-content #login {
+  width:100%;
+  min-height:50px;
+  padding:12px 18px;
+  font-size:.95rem;
+}
+.studio-login-content #login:focus-visible { outline:2px solid white; outline-offset:4px; }
+main:has(> .studio-login:not([hidden])) > #notice { width:min(960px,100%); margin:20px auto 0; }
+footer .copyright { color:#dbb957; letter-spacing:.035em; }
+@media(max-width:640px) {
+  .studio-login { grid-template-columns:1fr; min-height:0; margin-top:22px; }
+  .studio-login-image {
+    min-height:176px;
+    background-size:cover;
+    background-position:center 38%;
+    border-right:0;
+    border-bottom:1px solid #4a402d;
+  }
+  .studio-login-content { padding:27px 22px 30px; }
+  .studio-login-content p { margin-bottom:20px; }
+}
 </style></head>
 <body><main>
 <header><div class="brand"><span class="logo" aria-hidden="true">▧</span><div><h1>Studio Chọn Ảnh Online</h1><p id="subtitle">Tạo link gửi khách · Nhận kết quả · Lọc ảnh Lightroom</p></div></div>
 <div class="owner-account"><span class="pill" id="mode">● Chưa đăng nhập</span><button id="logout" hidden>Đăng xuất</button></div></header>
 <p id="notice" role="status" hidden></p>
-<section id="access" class="panel"><h2>Đăng nhập Studio</h2><button class="primary" id="login">Đăng nhập bằng Google</button></section>
+<section id="access" class="panel studio-login" aria-labelledby="studio-login-title">
+  <div class="studio-login-image" aria-hidden="true"></div>
+  <div class="studio-login-content">
+    <h2 id="studio-login-title">Đăng nhập Studio</h2>
+    <p>Dùng tài khoản Google để tạo album, gửi link chọn ảnh và xem kết quả khách gửi.</p>
+    <button class="primary" id="login" type="button">Đăng nhập bằng Google</button>
+  </div>
+</section>
 <div id="owner" hidden>
 <nav aria-label="Quản lý studio"><button id="createTab" aria-pressed="true">⌁ &nbsp; Tạo link gửi khách</button><button id="resultsTab" aria-pressed="false">▤ &nbsp; Kết quả khách gửi</button><button id="historyTab" aria-pressed="false">◷ &nbsp; Lịch sử link</button></nav>
 <section id="create">
@@ -49,6 +109,6 @@
 <div class="photo-frame" tabindex="0" aria-label="Cuộn xem ảnh trong album"><div class="photos online-grid" id="guestGrid"></div></div>
 <div class="line" id="guestBar"><strong id="selectionCount"></strong><button class="pink" id="send" disabled>Gửi ảnh đã chọn</button></div>
 </section>
-<footer>Studio Chọn Ảnh</footer></main>
+<footer><span class="copyright">© VO HUU TIEN</span></footer></main>
 <dialog id="viewer" class="photo-viewer" aria-label="Xem ảnh lớn"></dialog>
 <script src="viewer.js?v=studio-layout"></script><script type="module" src="app.js?v=drive-session"></script></body></html>
