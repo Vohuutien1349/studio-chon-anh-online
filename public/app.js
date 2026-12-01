@@ -728,6 +728,15 @@ function ownerFlow() {
     el('access').hidden = Boolean(user);
     el('logout').hidden = !user;
     el('identity').textContent = user?.email || '';
+    const recipient = el('notificationEmail');
+    if (recipient && user) {
+      recipient.textContent = '\u0110ang x\u00e1c nh\u1eadn\u2026';
+      api('notification-email','POST').then(({email}) => {
+        if (owner?.uid === user.uid) recipient.textContent = email;
+      }).catch(error => {
+        if (owner?.uid === user.uid) recipient.textContent = 'Ch\u01b0a x\u00e1c nh\u1eadn \u0111\u01b0\u1ee3c \u00b7 ' + error.message;
+      });
+    } else if (recipient) recipient.textContent = '\u2014';
     el('mode').textContent = user ? '\u25cf \u0110\u00e3 \u0111\u0103ng nh\u1eadp Google' : '\u25cf Ch\u01b0a \u0111\u0103ng nh\u1eadp';
     if (changed || !user) {
       previewFolder = null;

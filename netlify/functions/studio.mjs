@@ -197,6 +197,10 @@ export default async function handler(request) {
     }
 
     const {owner,email} = await getOwner(request,auth);
+    if (resource === 'notification-email' && !id && request.method === 'POST') {
+      if (!backend) throw new RequestError(503,'Email th\u00f4ng b\u00e1o c\u1ea7n k\u1ebft n\u1ed1i Apps Script.');
+      return respond(await appsScriptRequest(backend,'notificationEmail',{owner,email}));
+    }
     if (resource === 'drive' && request.method === 'POST') {
       const {folderId,driveToken} = await request.json();
       return respond(await readFolder(folderId,driveToken));
