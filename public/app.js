@@ -43,12 +43,12 @@ function albumLink(id) {
   link.searchParams.set('album',id);
   return link.href;
 }
-function folderId() {
+function folderReference() {
   let link;
   try { link = new URL(el('folder').value); } catch {}
   const id = link?.hostname === 'drive.google.com' && link.pathname.match(/\/folders\/([\w-]{10,120})(?:\/|$)/)?.[1];
   if (!id) throw new Error('Nh\u1eadp URL th\u01b0 m\u1ee5c Google Drive.');
-  return id;
+  return {folderId:id,resourceKey:link.searchParams.get('resourcekey') || ''};
 }
 function storedDriveSession(uid) {
   try { return JSON.parse(sessionStorage.getItem('studio-drive:' + uid)); }
@@ -780,8 +780,7 @@ function ownerFlow() {
     };
   });
   el('load').onclick = () => run(el('load'),async () => {
-    const id = folderId();
-    const folder = await driveRequest('drive',{folderId:id});
+    const folder = await driveRequest('drive',folderReference());
     setPreview(folder);
     if (!el('name').value.trim()) el('name').value = folder.name.slice(0,100);
     updateCaption();
@@ -789,8 +788,7 @@ function ownerFlow() {
   el('createForm').onsubmit = event => {
     event.preventDefault();
     run(el('publish'),async () => {
-      const id = folderId();
-      const {id:created,reused,locked} = await driveRequest('albums',{name:clientName(),limit:Number(el('limit').value),folderId:id});
+      const {id:created,reused,locked} = await driveRequest('albums',{name:clientName(),limit:Number(el('limit').value),...folderReference()});
       el('shareUrl').value = albumLink(created);
       el('openShare').href = el('shareUrl').value;
       el('shareDetails').textContent = (reused ? (locked ? '\u0110\u00e3 d\u00f9ng l\u1ea1i link \u0111ang kh\u00f3a \u00b7 ' : '\u0110\u00e3 d\u00f9ng l\u1ea1i link hi\u1ec7n c\u00f3 \u00b7 ') : '') + clientName() + ' \u00b7 ' + (Number(el('limit').value) ? 'T\u1ed1i \u0111a ' + el('limit').value + ' \u1ea3nh' : 'Kh\u00f4ng gi\u1edbi h\u1ea1n');
