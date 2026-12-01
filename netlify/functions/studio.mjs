@@ -22,12 +22,12 @@ function services() {
   if (!app) {
     const credential = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!credential) {
-      throw new RequestError(503,'Netlify chưa có biến FIREBASE_SERVICE_ACCOUNT_JSON cho Functions.','firebase-config-missing');
+      throw new RequestError(503,'Netlify ch\u01b0a c\u00f3 bi\u1ebfn FIREBASE_SERVICE_ACCOUNT_JSON cho Functions.','firebase-config-missing');
     }
     try {
       app = initializeApp({credential:cert(JSON.parse(credential))});
     } catch {
-      throw new RequestError(503,'Giá trị FIREBASE_SERVICE_ACCOUNT_JSON phải là toàn bộ JSON tài khoản dịch vụ Firebase hợp lệ.','firebase-config-invalid');
+      throw new RequestError(503,'Gi\u00e1 tr\u1ecb FIREBASE_SERVICE_ACCOUNT_JSON ph\u1ea3i l\u00e0 to\u00e0n b\u1ed9 JSON t\u00e0i kho\u1ea3n d\u1ecbch v\u1ee5 Firebase h\u1ee3p l\u1ec7.','firebase-config-invalid');
     }
   }
   return {auth:getAuth(app), db:getFirestore(app)};
@@ -37,7 +37,7 @@ function appsScriptBackend() {
   const {STUDIO_APPS_SCRIPT_URL:url, STUDIO_APPS_SCRIPT_KEY:key} = process.env;
   if (!url && !key) return null;
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url || '') || !key || key.length < 24) {
-    throw new RequestError(503,'Kiểm tra URL /exec và khóa Studio trong cấu hình máy chủ.');
+    throw new RequestError(503,'Ki\u1ec3m tra URL /exec v\u00e0 kh\u00f3a Studio trong c\u1ea5u h\u00ecnh m\u00e1y ch\u1ee7.');
   }
   return {url,key};
 }
@@ -53,12 +53,12 @@ async function appsScriptRequest(backend, operation, {owner,id,data,email} = {})
     if (!response.ok) throw new Error('Apps Script HTTP error');
     result = await response.json();
   } catch {
-    throw new RequestError(502,'Studio chưa kết nối được với Apps Script. Vui lòng thử lại.');
+    throw new RequestError(502,'Studio ch\u01b0a k\u1ebft n\u1ed1i \u0111\u01b0\u1ee3c v\u1edbi Apps Script. Vui l\u00f2ng th\u1eed l\u1ea1i.');
   }
   if (result?.ok !== true) {
     const status = [400,401,404,409,413].includes(result?.status) ? result.status : null;
     if (status) throw new RequestError(status,result.error);
-    throw new RequestError(502,'Kiểm tra phiên bản Apps Script và khóa kết nối trên máy chủ.');
+    throw new RequestError(502,'Ki\u1ec3m tra phi\u00ean b\u1ea3n Apps Script v\u00e0 kh\u00f3a k\u1ebft n\u1ed1i tr\u00ean m\u00e1y ch\u1ee7.');
   }
   return result.value;
 }
@@ -72,7 +72,7 @@ function appsScriptAuth() {
 
 async function getOwner(request, auth) {
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
-  if (!token) throw new RequestError(401,'Hãy đăng nhập Google.');
+  if (!token) throw new RequestError(401,'H\u00e3y \u0111\u0103ng nh\u1eadp Google.');
   try {
     const identity = await auth.verifyIdToken(token);
     if (identity.firebase.sign_in_provider !== 'google.com') throw new Error('Google required');
@@ -81,7 +81,7 @@ async function getOwner(request, auth) {
       email:identity.email_verified === true ? identity.email : undefined
     };
   } catch {
-    throw new RequestError(401,'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
+    throw new RequestError(401,'Phi\u00ean \u0111\u0103ng nh\u1eadp \u0111\u00e3 h\u1ebft h\u1ea1n. H\u00e3y \u0111\u0103ng nh\u1eadp l\u1ea1i.');
   }
 }
 
@@ -90,22 +90,22 @@ async function driveJson(path, query, token) {
   url.search = new URLSearchParams(query);
   const response = await fetch(url,{headers:{authorization:'Bearer ' + token},signal:AbortSignal.timeout(10000)});
   if (!response.ok) {
-    if (response.status === 401) throw new RequestError(401,'Phiên truy cập Google Drive đã hết hạn. Bấm Tải ảnh để cấp lại quyền.','drive-token-expired');
-    if (response.status === 403) throw new RequestError(403,'Google Drive chưa cấp quyền đọc. Kiểm tra Drive API và chấp thuận quyền đọc khi đăng nhập.');
-    if (response.status === 404) throw new RequestError(404,'Không tìm thấy thư mục Google Drive.');
-    throw new RequestError(502,'Google Drive chưa trả được danh sách ảnh.');
+    if (response.status === 401) throw new RequestError(401,'Phi\u00ean truy c\u1eadp Google Drive \u0111\u00e3 h\u1ebft h\u1ea1n. B\u1ea5m T\u1ea3i \u1ea3nh \u0111\u1ec3 c\u1ea5p l\u1ea1i quy\u1ec1n.','drive-token-expired');
+    if (response.status === 403) throw new RequestError(403,'Google Drive ch\u01b0a c\u1ea5p quy\u1ec1n \u0111\u1ecdc. Ki\u1ec3m tra Drive API v\u00e0 ch\u1ea5p thu\u1eadn quy\u1ec1n \u0111\u1ecdc khi \u0111\u0103ng nh\u1eadp.');
+    if (response.status === 404) throw new RequestError(404,'Kh\u00f4ng t\u00ecm th\u1ea5y th\u01b0 m\u1ee5c Google Drive.');
+    throw new RequestError(502,'Google Drive ch\u01b0a tr\u1ea3 \u0111\u01b0\u1ee3c danh s\u00e1ch \u1ea3nh.');
   }
   return response.json();
 }
 
 export async function readFolder(id, token, get = driveJson) {
-  if (typeof id !== 'string' || !driveId.test(id)) throw new RequestError(400,'Link thư mục Drive không hợp lệ.');
-  if (typeof token !== 'string' || !token || token.length > 4096) throw new RequestError(401,'Hãy cấp quyền truy cập Google Drive.','drive-token-expired');
+  if (typeof id !== 'string' || !driveId.test(id)) throw new RequestError(400,'Link th\u01b0 m\u1ee5c Drive kh\u00f4ng h\u1ee3p l\u1ec7.');
+  if (typeof token !== 'string' || !token || token.length > 4096) throw new RequestError(401,'H\u00e3y c\u1ea5p quy\u1ec1n truy c\u1eadp Google Drive.','drive-token-expired');
   const folder = await get('files/' + id,{
     fields:'id,name,mimeType,permissions(type,role),modifiedTime',supportsAllDrives:'true'
   },token);
-  if (folder.mimeType !== 'application/vnd.google-apps.folder') throw new RequestError(400,'Đường dẫn cần trỏ đến một thư mục Drive.');
-  if (!canSharePublicly(folder)) throw new RequestError(403,'Bật quyền xem thư mục qua đường liên kết để khách có thể mở ảnh.');
+  if (folder.mimeType !== 'application/vnd.google-apps.folder') throw new RequestError(400,'\u0110\u01b0\u1eddng d\u1eabn c\u1ea7n tr\u1ecf \u0111\u1ebfn m\u1ed9t th\u01b0 m\u1ee5c Drive.');
+  if (!canSharePublicly(folder)) throw new RequestError(403,'B\u1eadt quy\u1ec1n xem th\u01b0 m\u1ee5c qua \u0111\u01b0\u1eddng li\u00ean k\u1ebft \u0111\u1ec3 kh\u00e1ch c\u00f3 th\u1ec3 m\u1edf \u1ea3nh.');
   const photos = [];
   let bytes = 0;
   let modified = folder.modifiedTime || null;
@@ -135,14 +135,14 @@ function respond(value, status = 200) {
 
 export function validateSelection(album, ids) {
   if (!Array.isArray(ids) || !ids.length || ids.length > album.photos.length || new Set(ids).size !== ids.length) {
-    throw new RequestError(400,'Hãy chọn ít nhất một ảnh hợp lệ.');
+    throw new RequestError(400,'H\u00e3y ch\u1ecdn \u00edt nh\u1ea5t m\u1ed9t \u1ea3nh h\u1ee3p l\u1ec7.');
   }
   const available = new Set(album.photos.map(photo => photo.id));
-  if (ids.some(id => !available.has(id))) throw new RequestError(400,'Có ảnh không thuộc album.');
+  if (ids.some(id => !available.has(id))) throw new RequestError(400,'C\u00f3 \u1ea3nh kh\u00f4ng thu\u1ed9c album.');
   const previous = new Set(album.selected || []);
   const added = ids.filter(id => !previous.has(id));
   if (album.limit && previous.size + added.length > album.limit) {
-    throw new RequestError(409,'Bạn đã vượt giới hạn chọn của album.');
+    throw new RequestError(409,'B\u1ea1n \u0111\u00e3 v\u01b0\u1ee3t gi\u1edbi h\u1ea1n ch\u1ecdn c\u1ee7a album.');
   }
   return added;
 }
@@ -161,7 +161,7 @@ export default async function handler(request) {
       if (request.method === 'GET' && (!action || action === 'status')) {
         if (backend) return respond(await appsScriptRequest(backend,action || 'guest',{id}));
         const snapshot = await ref.get();
-        if (!snapshot.exists || (snapshot.data().locked || snapshot.data().revoked)) throw new RequestError(404,'Link album hiện không khả dụng.');
+        if (!snapshot.exists || (snapshot.data().locked || snapshot.data().revoked)) throw new RequestError(404,'Link album hi\u1ec7n kh\u00f4ng kh\u1ea3 d\u1ee5ng.');
         if (action === 'status') return respond({open:true});
         const {name, photos, selected, limit} = snapshot.data();
         return respond({name,photos,selected,limit});
@@ -171,7 +171,7 @@ export default async function handler(request) {
         if (backend) return respond(await appsScriptRequest(backend,'selection',{id,data:{ids}}));
         const result = await db.runTransaction(async tx => {
           const snapshot = await tx.get(ref);
-          if (!snapshot.exists || (snapshot.data().locked || snapshot.data().revoked)) throw new RequestError(404,'Link album hiện không khả dụng.');
+          if (!snapshot.exists || (snapshot.data().locked || snapshot.data().revoked)) throw new RequestError(404,'Link album hi\u1ec7n kh\u00f4ng kh\u1ea3 d\u1ee5ng.');
           const album = snapshot.data();
           const added = validateSelection(album,ids);
           if (!added.length) return {added:0,total:album.selected.length};
@@ -200,30 +200,44 @@ export default async function handler(request) {
     if (resource === 'albums' && !id && request.method === 'POST') {
       const {name,limit,folderId,driveToken} = await request.json();
       if (typeof name !== 'string' || !name.trim() || name.length > 100 || !Number.isInteger(limit) || limit < 0) {
-        throw new RequestError(400,'Tên album hoặc giới hạn chọn không hợp lệ.');
+        throw new RequestError(400,'T\u00ean album ho\u1eb7c gi\u1edbi h\u1ea1n ch\u1ecdn kh\u00f4ng h\u1ee3p l\u1ec7.');
       }
       const folder = await readFolder(folderId,driveToken);
-      if (!folder.photos.length) throw new RequestError(400,'Thư mục chưa có ảnh.');
+      if (!folder.photos.length) throw new RequestError(400,'Th\u01b0 m\u1ee5c ch\u01b0a c\u00f3 \u1ea3nh.');
       const photoBytes = Buffer.byteLength(JSON.stringify(folder.photos));
       if (photoBytes > 600000 || folder.photos.length > 3500) {
-        throw new RequestError(413,'Thư mục này quá lớn cho một album. Hãy chia thư mục thành các album nhỏ hơn.');
+        throw new RequestError(413,'Th\u01b0 m\u1ee5c n\u00e0y qu\u00e1 l\u1edbn cho m\u1ed9t album. H\u00e3y chia th\u01b0 m\u1ee5c th\u00e0nh c\u00e1c album nh\u1ecf h\u01a1n.');
       }
       const key = randomBytes(24).toString('hex');
       if (backend) {
-        return respond(await appsScriptRequest(backend,'create',{owner,email,id:key,data:{name:name.trim(),folderId,photos:folder.photos,limit}}),201);
+        const result = await appsScriptRequest(backend,'create',{owner,email,id:key,data:{name:name.trim(),folderId,photos:folder.photos,limit}});
+        return respond(result,result.reused ? 200 : 201);
       }
-      await albums.doc(key).create({
-        owner,name:name.trim(),folderId,photos:folder.photos,limit,locked:false,
-        selected:[],rounds:[],createdAt:new Date().toISOString()
+      const result = await db.runTransaction(async tx => {
+        const compareName = value => value.trim().normalize('NFC').toLowerCase();
+        const query = albums.where('owner','==',owner).select('name','folderId','limit','revoked','locked','selected','createdAt');
+        const snapshot = await tx.get(query);
+        const matches = snapshot.docs.map(doc => ({...doc.data(),id:doc.id})).filter(album =>
+          !album.revoked && album.folderId === folderId && album.limit === limit &&
+          compareName(album.name) === compareName(name)
+        );
+        matches.sort((a,b) => b.selected.length - a.selected.length || b.createdAt.localeCompare(a.createdAt));
+        const existing = matches[0];
+        if (existing) return {id:existing.id,reused:true,locked:existing.locked};
+        tx.create(albums.doc(key),{
+          owner,name:name.trim(),folderId,photos:folder.photos,limit,locked:false,
+          selected:[],rounds:[],createdAt:new Date().toISOString()
+        });
+        return {id:key};
       });
-      return respond({id:key},201);
+      return respond(result,result.reused ? 200 : 201);
     }
     if (resource === 'albums' && albumToken.test(id || '')) {
       const ref = albums?.doc(id);
       if (request.method === 'GET') {
         if (backend) return respond(await appsScriptRequest(backend,'detail',{owner,email,id}));
         const snapshot = await ref.get();
-        if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Không tìm thấy album.');
+        if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Kh\u00f4ng t\u00ecm th\u1ea5y album.');
         return respond(snapshot.data());
       }
       if (request.method === 'PATCH') {
@@ -238,22 +252,22 @@ export default async function handler(request) {
         } else if (typeof locked === 'boolean') {
           operation = 'lock';
           changes = {locked};
-        } else throw new RequestError(400,'Thay đổi album không hợp lệ.');
+        } else throw new RequestError(400,'Thay \u0111\u1ed5i album kh\u00f4ng h\u1ee3p l\u1ec7.');
         if (backend) return respond(await appsScriptRequest(backend,operation,{owner,id,data:changes}));
         await db.runTransaction(async tx => {
           const snapshot = await tx.get(ref);
-          if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Không tìm thấy album.');
-          if (operation === 'lock' && snapshot.data().revoked) throw new RequestError(409,'Link khách đã bị xóa.');
+          if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Kh\u00f4ng t\u00ecm th\u1ea5y album.');
+          if (operation === 'lock' && snapshot.data().revoked) throw new RequestError(409,'Link kh\u00e1ch \u0111\u00e3 b\u1ecb x\u00f3a.');
           tx.update(ref,changes);
         });
         return respond(changes);
       }
     }
-    throw new RequestError(404,'Không tìm thấy chức năng.');
+    throw new RequestError(404,'Kh\u00f4ng t\u00ecm th\u1ea5y ch\u1ee9c n\u0103ng.');
   } catch (error) {
     if (error instanceof RequestError) return respond({error:error.message,code:error.code},error.status);
-    if (error instanceof SyntaxError) return respond({error:'Dữ liệu hoặc cấu hình máy chủ không hợp lệ.'},400);
+    if (error instanceof SyntaxError) return respond({error:'D\u1eef li\u1ec7u ho\u1eb7c c\u1ea5u h\u00ecnh m\u00e1y ch\u1ee7 kh\u00f4ng h\u1ee3p l\u1ec7.'},400);
     console.error('Studio request failed',error.code || error.name);
-    return respond({error:'Studio chưa xử lý được yêu cầu. Kiểm tra cấu hình Firebase hoặc thử lại.'},500);
+    return respond({error:'Studio ch\u01b0a x\u1eed l\u00fd \u0111\u01b0\u1ee3c y\u00eau c\u1ea7u. Ki\u1ec3m tra c\u1ea5u h\u00ecnh Firebase ho\u1eb7c th\u1eed l\u1ea1i.'},500);
   }
 }
