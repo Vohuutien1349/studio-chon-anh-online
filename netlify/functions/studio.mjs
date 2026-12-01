@@ -129,6 +129,18 @@ export async function readFolder(id, token, get = driveJson) {
   return {id,name:folder.name,photos,bytes,modified};
 }
 
+const normalizeAlbumName = name => name.trim().normalize('NFC').replace(/\s+/g,' ').toLowerCase();
+
+async function requireUniqueAlbumName(tx,albums,owner,folderId,name,exceptId) {
+  const query = albums.where('owner','==',owner).select('name','folderId');
+  const snapshot = await tx.get(query);
+  const normalized = normalizeAlbumName(name);
+  if (snapshot.docs.some(doc => doc.id !== exceptId && doc.data().folderId === folderId &&
+      normalizeAlbumName(doc.data().name) === normalized)) {
+    throw new RequestError(409,'T\u00ean n\u00e0y \u0111\u00e3 \u0111\u01b0\u1ee3c d\u00f9ng cho c\u00f9ng th\u01b0 m\u1ee5c Drive. H\u00e3y \u0111\u1eb7t t\u00ean kh\u00e1c.');
+  }
+}
+
 function respond(value, status = 200) {
   return Response.json(value,{status,headers:{'cache-control':'no-store'}});
 }
@@ -214,16 +226,7 @@ export default async function handler(request) {
         return respond(result,result.reused ? 200 : 201);
       }
       const result = await db.runTransaction(async tx => {
-        const compareName = value => value.trim().normalize('NFC').toLowerCase();
-        const query = albums.where('owner','==',owner).select('name','folderId','limit','revoked','locked','selected','createdAt');
-        const snapshot = await tx.get(query);
-        const matches = snapshot.docs.map(doc => ({...doc.data(),id:doc.id})).filter(album =>
-          !album.revoked && album.folderId === folderId && album.limit === limit &&
-          compareName(album.name) === compareName(name)
-        );
-        matches.sort((a,b) => b.selected.length - a.selected.length || b.createdAt.localeCompare(a.createdAt));
-        const existing = matches[0];
-        if (existing) return {id:existing.id,reused:true,locked:existing.locked};
+        await requireUniqueAlbumName(tx,albums,owner,folderId,name);
         tx.create(albums.doc(key),{
           owner,name:name.trim(),folderId,photos:folder.photos,limit,locked:false,
           selected:[],rounds:[],createdAt:new Date().toISOString()
@@ -240,15 +243,21 @@ export default async function handler(request) {
         if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Kh\u00f4ng t\u00ecm th\u1ea5y album.');
         return respond(snapshot.data());
       }
+      if (request.method === 'DELETE') {
+        if (backend) return respond(await appsScriptRequest(backend,'delete',{owner,id}));
+        await db.runTransaction(async tx => {
+          const snapshot = await tx.get(ref);
+          if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Kh\u00f4ng t\u00ecm th\u1ea5y album.');
+          tx.delete(ref);
+        });
+        return respond({deleted:true});
+      }
       if (request.method === 'PATCH') {
-        const {locked,name,revoke} = await request.json();
+        const {locked,name} = await request.json();
         let operation, changes;
         if (typeof name === 'string' && name.trim() && name.trim().length <= 100) {
           operation = 'rename';
           changes = {name:name.trim()};
-        } else if (revoke === true) {
-          operation = 'revoke';
-          changes = {revoked:true,locked:true};
         } else if (typeof locked === 'boolean') {
           operation = 'lock';
           changes = {locked};
@@ -258,6 +267,10 @@ export default async function handler(request) {
           const snapshot = await tx.get(ref);
           if (!snapshot.exists || snapshot.data().owner !== owner) throw new RequestError(404,'Kh\u00f4ng t\u00ecm th\u1ea5y album.');
           if (operation === 'lock' && snapshot.data().revoked) throw new RequestError(409,'Link kh\u00e1ch \u0111\u00e3 b\u1ecb x\u00f3a.');
+          const album = snapshot.data();
+          if (operation === 'rename' && normalizeAlbumName(album.name) !== normalizeAlbumName(name)) {
+            await requireUniqueAlbumName(tx,albums,owner,album.folderId,name,id);
+          }
           tx.update(ref,changes);
         });
         return respond(changes);

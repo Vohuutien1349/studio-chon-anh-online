@@ -612,17 +612,36 @@ async function loadAlbums() {
       makeButton(album.locked ? 'M\u1edf l\u1ea1i link' : 'Kh\u00f3a link',async () => {
         await api('albums/' + album.id,'PATCH',{locked:!album.locked});
         await loadAlbums();
-      }),
-      makeButton('X\u00f3a link kh\u00e1ch',async () => {
-        if (!window.confirm('X\u00f3a link kh\u00e1ch c\u1ee7a \u201c' + album.name + '\u201d? Album v\u00e0 \u1ea3nh \u0111\u00e3 ch\u1ecdn v\u1eabn \u0111\u01b0\u1ee3c l\u01b0u.')) return;
-        await api('albums/' + album.id,'PATCH',{revoke:true});
-        await loadAlbums();
       }));
-    if (album.revoked) group.append(driveFolderLink(album));
+    group.append(makeButton('X\u00f3a album',async () => {
+      if (!window.confirm('X\u00f3a v\u0129nh vi\u1ec5n album \u201c' + album.name + '\u201d v\u00e0 k\u1ebft qu\u1ea3 kh\u00e1ch \u0111\u00e3 g\u1eedi trong Studio? \u1ea2nh g\u1ed1c tr\u00ean Drive v\u1eabn \u0111\u01b0\u1ee3c gi\u1eef.')) return;
+      await api('albums/' + album.id,'DELETE');
+      if (selectedAlbumId === album.id) selectedAlbumId = null;
+      await loadAlbums();
+      status('\u0110\u00e3 x\u00f3a album.');
+    }));
     row.append(albumTitle(album),albumMeta(album),info,group);
     return row;
   });
-  el('albumList').replaceChildren(...rows);
+  const folders = new Map();
+  albums.forEach((album,index) => {
+    const key = album.folderId || album.id;
+    if (!folders.has(key)) folders.set(key,[]);
+    folders.get(key).push({album,row:rows[index]});
+  });
+  const groups = Array.from(folders.values(),entries => {
+    const section = document.createElement('section');
+    section.className = 'record';
+    const header = document.createElement('div');
+    header.className = 'head';
+    const title = document.createElement('h3');
+    title.textContent = 'Th\u01b0 m\u1ee5c Drive \u00b7 ' + entries.length + ' link';
+    header.append(title);
+    if (entries[0].album.folderId) header.append(driveFolderLink(entries[0].album));
+    section.append(header,...entries.map(({row}) => row));
+    return section;
+  });
+  el('albumList').replaceChildren(...groups);
   if (!rows.length) el('albumList').textContent = 'Ch\u01b0a c\u00f3 album.';
 }
 async function renderResults() {
